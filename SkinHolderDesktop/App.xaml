@@ -15,7 +15,6 @@
                 <ResourceDictionary Source="Themes/ListStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <utils:SaveIconConverter x:Key="SaveIconConverter" />
             <utils:InverseBooleanConverter x:Key="InverseBoolConverter" />
             <utils:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>

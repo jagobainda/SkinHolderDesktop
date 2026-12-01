@@ -17,6 +17,8 @@ public class LoggerService(HttpClient httpClient, JsonSerializerOptions jsonOpti
 
     public async Task SendLog(string message, ELogType logType)
     {
+        if (!authSession.IsAuthenticated) return;
+
         try
         {
             var log = new Logger

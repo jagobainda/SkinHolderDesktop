@@ -22,6 +22,7 @@ public partial class LoginWindow : Window
         PasswordBox.Password = _viewModel.Password;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
+        Closed += (_, _) => _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
         Loaded += async (_, _) => await LoadLogoAsync();
     }
 

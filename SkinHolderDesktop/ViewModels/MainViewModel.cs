@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using SkinHolderDesktop.Core;
 using SkinHolderDesktop.Services;
 using SkinHolderDesktop.Utils;
 using SkinHolderDesktop.Views.Partials;
@@ -34,20 +33,20 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private readonly Brush _primaryBrush;
 
     private readonly IRegistroService _registroService;
-    private readonly ITokenProvider _tokenProvider;
     private readonly ILoginService _loginService;
+    private readonly IWindowService _windowService;
     private readonly CancellationTokenSource _cts = new();
     private readonly Func<Bienvenida> _bienvenidaFactory;
     private readonly Func<Registros> _registrosFactory;
     private readonly Func<UserItems> _userItemsFactory;
     private readonly Func<UserSettings> _userSettingsFactory;
 
-    public MainViewModel(ITokenProvider tokenProvider, ILoginService loginService, IRegistroService registroService, IMessenger messenger,
+    public MainViewModel(ILoginService loginService, IWindowService windowService, IRegistroService registroService, IMessenger messenger,
         Func<Bienvenida> bienvenidaFactory, Func<Registros> registrosFactory, Func<UserItems> userItemsFactory, Func<UserSettings> userSettingsFactory)
     {
         _registroService = registroService;
-        _tokenProvider = tokenProvider;
         _loginService = loginService;
+        _windowService = windowService;
         _bienvenidaFactory = bienvenidaFactory;
         _registrosFactory = registrosFactory;
         _userItemsFactory = userItemsFactory;
@@ -63,56 +62,41 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     public async Task InitializeAsync()
     {
         _ = Task.Run(() => GetPingsAsync(_cts.Token), _cts.Token);
-        _ = Task.Run(() => ValidateSessionTokenAsync(_cts.Token), _cts.Token);
         await GetLastRegistroPrecioTotalAsync();
     }
 
     private async Task GetPingsAsync(CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        try
         {
-            var steam = ConnectionPing.GetPingTime("steamcommunity.com");
-            var gamer = ConnectionPing.GetPingTime("gamerpay.gg");
-            var db = ConnectionPing.GetPingTime("shapi.jagoba.dev");
-
-            SteamPing = steam.ToString();
-            GamerPayPing = gamer.ToString();
-            SkinHolderDbPing = db.ToString();
-            EstadoSkinHolderDb = db > -1 ? "ACTIVO" : "INACTIVO";
-
-            SteamPingBrush = steam > -1 ? _primaryBrush : _failBrush;
-            GamerPayPingBrush = gamer > -1 ? _primaryBrush : _failBrush;
-            SkinHolderDbPingBrush = _primaryBrush;
-            EstadoSkinHolderDbBrush = db > -1 ? _primaryBrush : _failBrush;
-
-            await Task.Delay(1000, cancellationToken);
-
-            SteamPingBrush = Brushes.White;
-            GamerPayPingBrush = Brushes.White;
-            SkinHolderDbPingBrush = Brushes.White;
-            EstadoSkinHolderDbBrush = Brushes.White;
-
-            await Task.Delay(9000, cancellationToken);
-        }
-    }
-
-    private async Task ValidateSessionTokenAsync(CancellationToken cancellationToken)
-    {
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var db = ConnectionPing.GetPingTime("shapi.jagoba.dev");
-
-            if (db > 0 && _tokenProvider.Token is not null)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                var isValid = await _loginService.ValidateToken(_tokenProvider.Token);
-                if (!isValid && !Application.Current.Dispatcher.HasShutdownStarted)
-                {
-                    ProcessUtils.SaveErrorMessageToFile("Sesión expirada");
-                    ProcessUtils.RestartApplication();
-                }
-            }
+                var steam = ConnectionPing.GetPingTime("steamcommunity.com");
+                var gamer = ConnectionPing.GetPingTime("gamerpay.gg");
+                var db = ConnectionPing.GetPingTime("shapi.jagoba.dev");
 
-            await Task.Delay(6000000, cancellationToken);
+                SteamPing = steam.ToString();
+                GamerPayPing = gamer.ToString();
+                SkinHolderDbPing = db.ToString();
+                EstadoSkinHolderDb = db > -1 ? "ACTIVO" : "INACTIVO";
+
+                SteamPingBrush = steam > -1 ? _primaryBrush : _failBrush;
+                GamerPayPingBrush = gamer > -1 ? _primaryBrush : _failBrush;
+                SkinHolderDbPingBrush = _primaryBrush;
+                EstadoSkinHolderDbBrush = db > -1 ? _primaryBrush : _failBrush;
+
+                await Task.Delay(1000, cancellationToken);
+
+                SteamPingBrush = Brushes.White;
+                GamerPayPingBrush = Brushes.White;
+                SkinHolderDbPingBrush = Brushes.White;
+                EstadoSkinHolderDbBrush = Brushes.White;
+
+                await Task.Delay(9000, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -129,15 +113,19 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
 
     private void CargarVista<T>(Func<T> factory) where T : class
     {
-        if (CurrentContent is T existente)
-        {
-            (existente as IDisposable)?.Dispose();
-            CurrentContent = null;
-            CurrentContent = _bienvenidaFactory();
-            return;
-        }
+        var sameView = CurrentContent is T;
+        DisposeContent(CurrentContent);
+        CurrentContent = null;
+        CurrentContent = sameView ? _bienvenidaFactory() : factory();
+    }
 
-        CurrentContent = factory();
+    private static void DisposeContent(object? content)
+    {
+        if (content is IDisposable disposable)
+            disposable.Dispose();
+
+        if (content is FrameworkElement { DataContext: IDisposable viewModel } && !ReferenceEquals(viewModel, content))
+            viewModel.Dispose();
     }
 
     [RelayCommand]
@@ -150,12 +138,20 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private void CargarPerfil() => CargarVista(_userSettingsFactory);
 
     [RelayCommand]
-    private static void Salir() => Application.Current.Shutdown();
+    private async Task CerrarSesionAsync()
+    {
+        DisposeContent(CurrentContent);
+        CurrentContent = null;
+        await _loginService.LogoutAsync();
+        _windowService.ShowLoginWindow();
+    }
 
     public void Dispose()
     {
         _messenger.UnregisterAll(this);
         _cts.Cancel();
         _cts.Dispose();
+        DisposeContent(CurrentContent);
+        CurrentContent = null;
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
-using SkinHolderDesktop.Enums;
+using SkinHolderDesktop.ViewModels;
 using SkinHolderDesktop.Views;
+using System.Diagnostics;
 using System.Windows;
 
 namespace SkinHolderDesktop.Services;
@@ -8,40 +9,80 @@ namespace SkinHolderDesktop.Services;
 public interface IWindowService
 {
     public void ShowMainWindow();
-    public void CloseLoginWindow();
+    public void ShowLoginWindow(string? errorMessage = null);
 }
 
-public class WindowService(ILoggerService loggerService) : IWindowService
+public class WindowService(IServiceProvider serviceProvider) : IWindowService
 {
-    private readonly ILoggerService _loggerService = loggerService;
-
-    public void ShowMainWindow()
+    public void ShowMainWindow() => RunOnUiThread(() =>
     {
-        try
-        {
-            var mainWindow = App.Services.GetRequiredService<MainWindow>();
-            mainWindow.Show();
-        }
-        catch (Exception ex)
-        {
-            _ = _loggerService.SendLog($"Error mostrando MainWindow: {ex.Message}", ELogType.Error);
-        }
-    }
+        var app = Application.Current;
+        if (app is null || app.Dispatcher.HasShutdownStarted) return;
 
-    public void CloseLoginWindow()
+        var existingLoginWindows = app.Windows.OfType<LoginWindow>().ToList();
+
+        var mainWindow = serviceProvider.GetRequiredService<MainWindow>();
+        app.MainWindow = mainWindow;
+        mainWindow.Show();
+
+        foreach (var loginWindow in existingLoginWindows)
+            loginWindow.Close();
+    });
+
+    public void ShowLoginWindow(string? errorMessage = null) => RunOnUiThread(() =>
     {
-        try
-        {
-            if (Application.Current is null) return;
+        var app = Application.Current;
+        if (app is null || app.Dispatcher.HasShutdownStarted) return;
 
-            foreach (Window w in Application.Current.Windows)
+        var existingLogin = app.Windows.OfType<LoginWindow>().FirstOrDefault();
+        LoginWindow loginWindow;
+
+        if (existingLogin is not null)
+        {
+            loginWindow = existingLogin;
+            if (!string.IsNullOrWhiteSpace(errorMessage) && loginWindow.DataContext is LoginViewModel existingVm)
+                existingVm.ErrorText = errorMessage;
+
+            app.MainWindow = loginWindow;
+            loginWindow.Activate();
+        }
+        else
+        {
+            loginWindow = serviceProvider.GetRequiredService<LoginWindow>();
+            if (!string.IsNullOrWhiteSpace(errorMessage) && loginWindow.DataContext is LoginViewModel vm)
+                vm.ErrorText = errorMessage;
+
+            app.MainWindow = loginWindow;
+            loginWindow.Show();
+        }
+
+        var windowsToClose = app.Windows.Cast<Window>().Where(w => w != loginWindow).ToList();
+        foreach (var window in windowsToClose)
+            window.Close();
+    });
+
+    private static void RunOnUiThread(Action action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.HasShutdownStarted) return;
+
+        void Execute()
+        {
+            try
             {
-                if (w is LoginWindow) { w.Close(); break; }
+                action();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error gestionando ventanas: {ex.Message}");
+                if (Application.Current is { Windows.Count: 0 } app && !app.Dispatcher.HasShutdownStarted)
+                    app.Shutdown();
             }
         }
-        catch (Exception ex)
-        {
-            _ = _loggerService.SendLog($"Error cerrando LoginWindow: {ex.Message}", ELogType.Error);
-        }
+
+        if (dispatcher.CheckAccess())
+            Execute();
+        else
+            _ = dispatcher.InvokeAsync(Execute);
     }
 }
