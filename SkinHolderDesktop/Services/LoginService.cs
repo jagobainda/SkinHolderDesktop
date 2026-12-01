@@ -60,6 +60,16 @@ public class LoginService(
             if (!IsValidTokenResponse(data))
                 return (false, "Respuesta inválida del servidor.");
 
+            string? previousRefreshToken;
+            lock (_sessionStateLock)
+            {
+                previousRefreshToken = sessionStorage.GetRefreshToken();
+            }
+
+            if (!string.IsNullOrWhiteSpace(previousRefreshToken) &&
+                !string.Equals(previousRefreshToken, data.RefreshToken, StringComparison.Ordinal))
+                await RevokeRefreshTokenAsync(previousRefreshToken);
+
             lock (_sessionStateLock)
             {
                 sessionStorage.Save(data.User.Username, keepSignedIn ? data.RefreshToken : null);
@@ -121,7 +131,7 @@ public class LoginService(
         return RefreshWithTokenAsync(currentRefreshToken, keepSignedIn, requireMatchingCurrentToken: true);
     }
 
-    public async Task LogoutAsync(TimeSpan? timeout = null)
+    public Task LogoutAsync(TimeSpan? timeout = null)
     {
         string? refreshToken;
         lock (_sessionStateLock)
@@ -130,6 +140,11 @@ public class LoginService(
             ClearLocalSessionCore(clearLastUsername: false);
         }
 
+        return RevokeRefreshTokenAsync(refreshToken, timeout);
+    }
+
+    private async Task RevokeRefreshTokenAsync(string? refreshToken, TimeSpan? timeout = null)
+    {
         if (string.IsNullOrWhiteSpace(refreshToken))
             return;
 
