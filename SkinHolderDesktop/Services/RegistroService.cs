@@ -9,7 +9,7 @@ public interface IRegistroService
 {
     public Task<Registro> GetLastRegistroAsync();
     public Task<List<Registro>> GetRegistrosAsync();
-    public Task<long> CreateRegistroAsync(Registro registroDto);
+    public Task<long> CreateRegistroAsync(Registro registroDto, CancellationToken cancellationToken = default);
     public Task<bool> DeleteRegistroAsync(long registroId);
 }
 
@@ -77,13 +77,13 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
         }
     }
 
-    public async Task<long> CreateRegistroAsync(Registro registro)
+    public async Task<long> CreateRegistroAsync(Registro registro, CancellationToken cancellationToken = default)
     {
         try
         {
             var content = CreateJsonContent(registro);
 
-            var response = await HttpClient.PostAsync("/Registros", content);
+            var response = await HttpClient.PostAsync("/Registros", content, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -91,9 +91,13 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
                 return 0;
             }
 
-            var registroIdString = await response.Content.ReadAsStringAsync();
+            var registroIdString = await response.Content.ReadAsStringAsync(cancellationToken);
 
             return long.TryParse(registroIdString, out var registroId) ? registroId : 0;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (HttpRequestException ex)
         {

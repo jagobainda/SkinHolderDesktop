@@ -7,7 +7,7 @@ namespace SkinHolderDesktop.Services;
 
 public interface IUserItemService
 {
-    public Task<List<UserItem>> GetUserItemsAsync();
+    public Task<List<UserItem>> GetUserItemsAsync(CancellationToken cancellationToken = default);
     public Task<bool> AddUserItemAsync(UserItem userItem);
     public Task<bool> UpdateUserItemAsync(UserItem userItem, int cantidad);
 }
@@ -16,17 +16,21 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
 {
     private readonly ILoggerService _loggerService = loggerService;
 
-    public async Task<List<UserItem>> GetUserItemsAsync()
+    public async Task<List<UserItem>> GetUserItemsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            var response = await HttpClient.GetAsync("/UserItems");
+            var response = await HttpClient.GetAsync("/UserItems", cancellationToken);
 
             response.EnsureSuccessStatusCode();
-            var contentStream = await response.Content.ReadAsStreamAsync();
-            var userItems = await JsonSerializer.DeserializeAsync<List<UserItem>>(contentStream, JsonOptions);
+            var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var userItems = await JsonSerializer.DeserializeAsync<List<UserItem>>(contentStream, JsonOptions, cancellationToken);
 
             return userItems!;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (HttpRequestException ex)
         {
