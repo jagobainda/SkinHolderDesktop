@@ -36,6 +36,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private readonly ILoginService _loginService;
     private readonly IWindowService _windowService;
     private readonly CancellationTokenSource _cts = new();
+    private readonly List<WeakReference<IDisposable>> _activeDisposables = [];
     private readonly Func<Bienvenida> _bienvenidaFactory;
     private readonly Func<Registros> _registrosFactory;
     private readonly Func<UserItems> _userItemsFactory;
@@ -54,7 +55,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
 
         _primaryBrush = (Brush)Application.Current.Resources["PrimaryBrush"]!;
 
-        CurrentContent = _bienvenidaFactory();
+        SetCurrentContent(_bienvenidaFactory());
         _messenger = messenger;
         _messenger.Register(this);
     }
@@ -114,18 +115,35 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private void CargarVista<T>(Func<T> factory) where T : class
     {
         var sameView = CurrentContent is T;
-        DisposeContent(CurrentContent);
         CurrentContent = null;
-        CurrentContent = sameView ? _bienvenidaFactory() : factory();
+        SetCurrentContent(sameView ? _bienvenidaFactory() : factory());
     }
 
-    private static void DisposeContent(object? content)
+    private void SetCurrentContent(object content)
     {
+        TrackDisposables(content);
+        CurrentContent = content;
+    }
+
+    private void TrackDisposables(object content)
+    {
+        _activeDisposables.RemoveAll(wr => !wr.TryGetTarget(out _));
+
         if (content is IDisposable disposable)
-            disposable.Dispose();
+            _activeDisposables.Add(new WeakReference<IDisposable>(disposable));
 
         if (content is FrameworkElement { DataContext: IDisposable viewModel } && !ReferenceEquals(viewModel, content))
-            viewModel.Dispose();
+            _activeDisposables.Add(new WeakReference<IDisposable>(viewModel));
+    }
+
+    private void DisposeTrackedContent()
+    {
+        foreach (var weakRef in _activeDisposables)
+            if (weakRef.TryGetTarget(out var disposable))
+                disposable.Dispose();
+
+        _activeDisposables.Clear();
+        CurrentContent = null;
     }
 
     [RelayCommand]
@@ -140,8 +158,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     [RelayCommand]
     private async Task CerrarSesionAsync()
     {
-        DisposeContent(CurrentContent);
-        CurrentContent = null;
+        DisposeTrackedContent();
         await _loginService.LogoutAsync();
         _windowService.ShowLoginWindow();
     }
@@ -151,7 +168,6 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
         _messenger.UnregisterAll(this);
         _cts.Cancel();
         _cts.Dispose();
-        DisposeContent(CurrentContent);
-        CurrentContent = null;
+        DisposeTrackedContent();
     }
 }
