@@ -8,7 +8,7 @@ namespace SkinHolderDesktop.Services;
 
 public interface IExtSitesRequestService
 {
-    public Task<GamerPayItemInfo[]> MakeGamerPayRequestAsync();
+    public Task<GamerPayItemInfo[]> MakeGamerPayRequestAsync(CancellationToken cancellationToken = default);
 }
 
 public class ExtSitesRequestService([FromKeyedServices("extsites")] HttpClient httpClient, ILoggerService loggerService) : IExtSitesRequestService
@@ -16,13 +16,13 @@ public class ExtSitesRequestService([FromKeyedServices("extsites")] HttpClient h
     private readonly ILoggerService _loggerService = loggerService;
     private readonly HttpClient _client = httpClient;
 
-    public async Task<GamerPayItemInfo[]> MakeGamerPayRequestAsync()
+    public async Task<GamerPayItemInfo[]> MakeGamerPayRequestAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            var response = await _client.GetAsync("https://api.gamerpay.gg/prices");
+            var response = await _client.GetAsync("https://api.gamerpay.gg/prices", cancellationToken);
             response.EnsureSuccessStatusCode();
-            var jsonContent = await response.Content.ReadAsStringAsync();
+            var jsonContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             using var doc = JsonDocument.Parse(jsonContent);
 
@@ -37,6 +37,10 @@ public class ExtSitesRequestService([FromKeyedServices("extsites")] HttpClient h
 
                 return [.. items];
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (HttpRequestException e)
         {

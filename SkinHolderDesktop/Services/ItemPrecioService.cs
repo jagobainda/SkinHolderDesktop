@@ -9,7 +9,7 @@ namespace SkinHolderDesktop.Services;
 public interface IItemPrecioService
 {
     public Task<List<ItemPrecio>> GetItemPreciosAsync(long registroId);
-    public Task<bool> CreateItemPreciosAsync(List<ItemPrecio> itemPrecios);
+    public Task<bool> CreateItemPreciosAsync(List<ItemPrecio> itemPrecios, CancellationToken cancellationToken = default);
     public Task<bool> DeleteItemPreciosAsync(long registroId);
 }
 
@@ -47,14 +47,14 @@ public class ItemPrecioService(HttpClient httpClient, JsonSerializerOptions json
         }
     }
 
-    public async Task<bool> CreateItemPreciosAsync(List<ItemPrecio> itemPrecios)
+    public async Task<bool> CreateItemPreciosAsync(List<ItemPrecio> itemPrecios, CancellationToken cancellationToken = default)
     {
         try
         {
             var jsonContent = JsonSerializer.Serialize(itemPrecios, JsonOptions);
             var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-            var response = await HttpClient.PostAsync("/ItemPrecio", content);
+            var response = await HttpClient.PostAsync("/ItemPrecio", content, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -62,6 +62,10 @@ public class ItemPrecioService(HttpClient httpClient, JsonSerializerOptions json
             }
 
             return response.IsSuccessStatusCode;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (HttpRequestException ex)
         {

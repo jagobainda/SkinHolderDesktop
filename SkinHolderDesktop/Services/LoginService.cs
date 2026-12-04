@@ -1,96 +1,222 @@
+using Microsoft.Extensions.DependencyInjection;
 using SkinHolderDesktop.Core;
-using SkinHolderDesktop.Enums;
 using SkinHolderDesktop.Models.Auth;
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
 namespace SkinHolderDesktop.Services;
 
-public interface ILoginService
+public enum RefreshOutcome
 {
-    public Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password);
-    public Task<bool> ValidateToken(string token);
+    Success,
+    Unauthorized,
+    Failed
 }
 
-public class LoginService(HttpClient httpClient, JsonSerializerOptions jsonOptions, IAuthSession authSession, ILoggerService loggerService) : BaseService(httpClient, jsonOptions), ILoginService
+public interface ILoginService
 {
-    private readonly ILoggerService _loggerService = loggerService;
+    public Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password, bool keepSignedIn);
+    public Task<(bool Restored, string? ErrorMessage)> TryRestoreSessionAsync();
+    public Task<RefreshOutcome> RefreshAsync();
+    public Task LogoutAsync(TimeSpan? timeout = null);
+    public void ClearLocalSession(bool clearLastUsername = false);
+}
 
-    public async Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password)
+public class LoginService(
+    [FromKeyedServices("auth")] HttpClient httpClient,
+    JsonSerializerOptions jsonOptions,
+    IAuthSession authSession,
+    ISessionStorage sessionStorage) : BaseService(httpClient, jsonOptions), ILoginService
+{
+    private const string ClientType = "desktop";
+    private readonly Lock _sessionStateLock = new();
+
+    public async Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password, bool keepSignedIn)
     {
-        var payload = new { username, password };
-        var content = CreateJsonContent(payload);
+        var payload = new
+        {
+            username,
+            password,
+            client = ClientType,
+            deviceName = Environment.MachineName
+        };
 
         try
         {
-            var response = await HttpClient.PostAsync("Auth/login", content);
+            using var content = CreateJsonContent(payload);
+            using var response = await HttpClient.PostAsync("auth/login", content);
 
             if (!response.IsSuccessStatusCode)
             {
-                await _loggerService.SendLog($"Login inválido para el usuario '{username}'. Código: {(int)response.StatusCode}", ELogType.Warning);
-                return (false, "Usuario o contraseña incorrectos");
+                var (_, message) = await ReadProblemErrorAsync(response, "Usuario o contraseña incorrectos.");
+                return (false, message);
             }
 
             var json = await response.Content.ReadAsStringAsync();
-            var data = JsonSerializer.Deserialize<LoginResponse>(json, JsonOptions);
+            var data = JsonSerializer.Deserialize<TokenResponse>(json, JsonOptions);
 
-            if (data is null || string.IsNullOrWhiteSpace(data.Token)) return (false, "Respuesta inválida del servidor");
+            if (!IsValidTokenResponse(data))
+                return (false, "Respuesta inválida del servidor.");
 
-            authSession.Token = data.Token;
-            authSession.CurrentUsername = data.Username;
-            authSession.UserId = data.UserId;
-            authSession.IsAuthenticated = true;
+            string? previousRefreshToken;
+            lock (_sessionStateLock)
+            {
+                previousRefreshToken = sessionStorage.GetRefreshToken();
+            }
+
+            if (!string.IsNullOrWhiteSpace(previousRefreshToken) &&
+                !string.Equals(previousRefreshToken, data.RefreshToken, StringComparison.Ordinal))
+                await RevokeRefreshTokenAsync(previousRefreshToken);
+
+            lock (_sessionStateLock)
+            {
+                sessionStorage.Save(data.User.Username, keepSignedIn ? data.RefreshToken : null);
+                authSession.SetSession(data, keepSignedIn);
+            }
 
             return (true, null);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            await _loggerService.SendLog($"Error de conexión durante login de '{username}': {ex.Message}", ELogType.Error);
-            return (false, "Error de conexión con el servidor");
+            return (false, "Error de conexión con el servidor.");
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            await _loggerService.SendLog($"Error de deserialización en login de '{username}': {ex.Message}", ELogType.Error);
-            return (false, "Error interpretando la respuesta");
+            return (false, "Error interpretando la respuesta.");
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
-            await _loggerService.SendLog($"Timeout durante login de '{username}': {ex.Message}", ELogType.Warning);
-            return (false, "Tiempo de espera agotado al iniciar sesión");
+            return (false, "Tiempo de espera agotado al iniciar sesión.");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            await _loggerService.SendLog($"Error inesperado durante login de '{username}': {ex.Message}", ELogType.Error);
-            return (false, "Error inesperado durante el login");
+            return (false, "Error inesperado durante el login.");
         }
     }
 
-    public async Task<bool> ValidateToken(string token)
+    public async Task<(bool Restored, string? ErrorMessage)> TryRestoreSessionAsync()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "Auth/validate");
+        var savedRefreshToken = sessionStorage.GetRefreshToken();
+        if (string.IsNullOrWhiteSpace(savedRefreshToken))
+            return (false, null);
 
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var outcome = await RefreshWithTokenAsync(savedRefreshToken, keepSignedIn: true, requireMatchingCurrentToken: false);
+        if (outcome == RefreshOutcome.Success)
+            return (true, null);
+
+        if (outcome == RefreshOutcome.Unauthorized)
+        {
+            ClearLocalSession();
+            return (false, null);
+        }
+
+        return (false, "No se pudo conectar con el servidor para restaurar la sesión.");
+    }
+
+    public Task<RefreshOutcome> RefreshAsync()
+    {
+        string? currentRefreshToken;
+        bool keepSignedIn;
+        lock (_sessionStateLock)
+        {
+            currentRefreshToken = authSession.RefreshToken;
+            keepSignedIn = authSession.KeepSignedIn;
+        }
+
+        if (string.IsNullOrWhiteSpace(currentRefreshToken))
+            return Task.FromResult(RefreshOutcome.Unauthorized);
+
+        return RefreshWithTokenAsync(currentRefreshToken, keepSignedIn, requireMatchingCurrentToken: true);
+    }
+
+    public Task LogoutAsync(TimeSpan? timeout = null)
+    {
+        string? refreshToken;
+        lock (_sessionStateLock)
+        {
+            refreshToken = authSession.RefreshToken;
+            ClearLocalSessionCore(clearLastUsername: false);
+        }
+
+        return RevokeRefreshTokenAsync(refreshToken, timeout);
+    }
+
+    private async Task RevokeRefreshTokenAsync(string? refreshToken, TimeSpan? timeout = null)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return;
 
         try
         {
-            var response = await HttpClient.SendAsync(request);
-
-            return response.IsSuccessStatusCode;
+            using var cts = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(5));
+            using var content = CreateJsonContent(new { refreshToken });
+            using var response = await HttpClient.PostAsync("auth/logout", content, cts.Token).ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        catch
         {
-            await _loggerService.SendLog($"Error validando token: {ex.Message}", ELogType.Warning);
-            return false;
-        }
-        catch (TaskCanceledException ex)
-        {
-            await _loggerService.SendLog($"Timeout validando token: {ex.Message}", ELogType.Warning);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            await _loggerService.SendLog($"Error inesperado validando token: {ex.Message}", ELogType.Error);
-            return false;
         }
     }
+
+    public void ClearLocalSession(bool clearLastUsername = false)
+    {
+        lock (_sessionStateLock)
+        {
+            ClearLocalSessionCore(clearLastUsername);
+        }
+    }
+
+    private void ClearLocalSessionCore(bool clearLastUsername)
+    {
+        authSession.Clear();
+
+        if (clearLastUsername)
+            sessionStorage.ClearAll();
+        else
+            sessionStorage.ClearRefreshToken();
+    }
+
+    private async Task<RefreshOutcome> RefreshWithTokenAsync(string refreshToken, bool keepSignedIn, bool requireMatchingCurrentToken)
+    {
+        try
+        {
+            using var content = CreateJsonContent(new { refreshToken });
+            using var response = await HttpClient.PostAsync("auth/refresh", content);
+
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
+                return RefreshOutcome.Unauthorized;
+
+            if (!response.IsSuccessStatusCode)
+                return RefreshOutcome.Failed;
+
+            var json = await response.Content.ReadAsStringAsync();
+            var data = JsonSerializer.Deserialize<TokenResponse>(json, JsonOptions);
+
+            if (!IsValidTokenResponse(data))
+                return RefreshOutcome.Failed;
+
+            lock (_sessionStateLock)
+            {
+                if (requireMatchingCurrentToken && !string.Equals(authSession.RefreshToken, refreshToken, StringComparison.Ordinal))
+                    return RefreshOutcome.Failed;
+
+                if (keepSignedIn)
+                    sessionStorage.Save(data.User.Username, data.RefreshToken);
+
+                authSession.SetSession(data, keepSignedIn);
+            }
+
+            return RefreshOutcome.Success;
+        }
+        catch
+        {
+            return RefreshOutcome.Failed;
+        }
+    }
+
+    private static bool IsValidTokenResponse([NotNullWhen(true)] TokenResponse? data) =>
+        data is not null &&
+        !string.IsNullOrWhiteSpace(data.AccessToken) &&
+        !string.IsNullOrWhiteSpace(data.RefreshToken);
 }

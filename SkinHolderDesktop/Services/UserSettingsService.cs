@@ -56,17 +56,17 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
     public async Task<(bool Success, string? ErrorMessage)> ChangePasswordAsync(string currentPassword, string newPassword)
     {
         var payload = new { currentPassword, newPassword };
-        var content = CreateJsonContent(payload);
 
         try
         {
-            var response = await HttpClient.PutAsync("UserSettings/password", content);
+            using var content = CreateJsonContent(payload);
+            using var response = await HttpClient.PutAsync("UserSettings/password", content);
 
             if (!response.IsSuccessStatusCode)
             {
-                var errorBody = await response.Content.ReadAsStringAsync();
-                await _loggerService.SendLog($"Error al cambiar contraseña. Código: {(int)response.StatusCode}, Respuesta: {errorBody}", ELogType.Warning);
-                return (false, errorBody);
+                var (code, message) = await ReadProblemErrorAsync(response, "Error al cambiar la contraseña.");
+                await _loggerService.SendLog($"Error al cambiar contraseña. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                return (false, message);
             }
 
             return (true, null);
@@ -74,17 +74,17 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         catch (HttpRequestException ex)
         {
             await _loggerService.SendLog($"Error de conexión al cambiar contraseña: {ex.Message}", ELogType.Error);
-            return (false, "Error de conexión con el servidor");
+            return (false, "Error de conexión con el servidor.");
         }
         catch (TaskCanceledException ex)
         {
             await _loggerService.SendLog($"Timeout al cambiar contraseña: {ex.Message}", ELogType.Warning);
-            return (false, "Tiempo de espera agotado");
+            return (false, "Tiempo de espera agotado.");
         }
         catch (Exception ex)
         {
             await _loggerService.SendLog($"Error inesperado al cambiar contraseña: {ex.Message}", ELogType.Error);
-            return (false, "Error inesperado");
+            return (false, "Error inesperado.");
         }
     }
 
@@ -92,18 +92,18 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
     {
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Delete, "UserSettings/account")
+            using var request = new HttpRequestMessage(HttpMethod.Delete, "UserSettings/account")
             {
                 Content = CreateJsonContent(new { currentPassword })
             };
 
-            var response = await HttpClient.SendAsync(request);
+            using var response = await HttpClient.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
             {
-                var errorBody = await response.Content.ReadAsStringAsync();
-                await _loggerService.SendLog($"Error al eliminar cuenta. Código: {(int)response.StatusCode}, Respuesta: {errorBody}", ELogType.Warning);
-                return (false, errorBody);
+                var (code, message) = await ReadProblemErrorAsync(response, "Error al eliminar la cuenta.");
+                await _loggerService.SendLog($"Error al eliminar cuenta. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                return (false, message);
             }
 
             return (true, null);
@@ -111,17 +111,17 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         catch (HttpRequestException ex)
         {
             await _loggerService.SendLog($"Error de conexión al eliminar cuenta: {ex.Message}", ELogType.Error);
-            return (false, "Error de conexión con el servidor");
+            return (false, "Error de conexión con el servidor.");
         }
         catch (TaskCanceledException ex)
         {
             await _loggerService.SendLog($"Timeout al eliminar cuenta: {ex.Message}", ELogType.Warning);
-            return (false, "Tiempo de espera agotado");
+            return (false, "Tiempo de espera agotado.");
         }
         catch (Exception ex)
         {
             await _loggerService.SendLog($"Error inesperado al eliminar cuenta: {ex.Message}", ELogType.Error);
-            return (false, "Error inesperado");
+            return (false, "Error inesperado.");
         }
     }
 }

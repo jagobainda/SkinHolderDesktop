@@ -3,28 +3,30 @@ using CommunityToolkit.Mvvm.Input;
 using SkinHolderDesktop.Core;
 using SkinHolderDesktop.Services;
 using SkinHolderDesktop.Views.Dialogs;
-using System.Windows;
 
 namespace SkinHolderDesktop.ViewModels;
 
-public partial class UserSettingsViewModel(IUserSettingsService userSettingsService, IAuthSession authSession, ILoggerService loggerService) : ObservableObject, IDisposable
+public partial class UserSettingsViewModel(
+    IUserSettingsService userSettingsService,
+    IAuthSession authSession,
+    ILoginService loginService,
+    IWindowService windowService) : ObservableObject, IDisposable
 {
     private readonly IUserSettingsService _userSettingsService = userSettingsService;
     private readonly IAuthSession _authSession = authSession;
-    private readonly ILoggerService _loggerService = loggerService;
+    private readonly ILoginService _loginService = loginService;
+    private readonly IWindowService _windowService = windowService;
 
     [ObservableProperty] public partial string Username { get; set; } = string.Empty;
     [ObservableProperty] public partial string CreatedAtText { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsLoading { get; set; }
 
-    // Change password
     [ObservableProperty] public partial string CurrentPassword { get; set; } = string.Empty;
     [ObservableProperty] public partial string NewPassword { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConfirmNewPassword { get; set; } = string.Empty;
     [ObservableProperty] public partial string PasswordStatusMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsPasswordSuccess { get; set; }
 
-    // Delete account
     [ObservableProperty] public partial string DeletePassword { get; set; } = string.Empty;
     [ObservableProperty] public partial string DeleteStatusMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsDeleteSuccess { get; set; }
@@ -60,23 +62,23 @@ public partial class UserSettingsViewModel(IUserSettingsService userSettingsServ
     {
         PasswordStatusMessage = string.Empty;
 
-        if (string.IsNullOrWhiteSpace(CurrentPassword))
+        if (string.IsNullOrEmpty(CurrentPassword))
         {
             PasswordStatusMessage = "Introduce tu contraseña actual.";
             IsPasswordSuccess = false;
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(NewPassword))
+        if (string.IsNullOrEmpty(NewPassword))
         {
             PasswordStatusMessage = "Introduce la nueva contraseña.";
             IsPasswordSuccess = false;
             return;
         }
 
-        if (NewPassword.Length < 6)
+        if (NewPassword.Length is < 15 or > 128)
         {
-            PasswordStatusMessage = "La nueva contraseña debe tener al menos 6 caracteres.";
+            PasswordStatusMessage = "La nueva contraseña debe tener entre 15 y 128 caracteres.";
             IsPasswordSuccess = false;
             return;
         }
@@ -126,7 +128,7 @@ public partial class UserSettingsViewModel(IUserSettingsService userSettingsServ
     {
         DeleteStatusMessage = string.Empty;
 
-        if (string.IsNullOrWhiteSpace(DeletePassword))
+        if (string.IsNullOrEmpty(DeletePassword))
         {
             DeleteStatusMessage = "Introduce tu contraseña para confirmar.";
             IsDeleteSuccess = false;
@@ -149,21 +151,13 @@ public partial class UserSettingsViewModel(IUserSettingsService userSettingsServ
 
             if (success)
             {
-                DeleteStatusMessage = "Cuenta eliminada. La aplicación se cerrará.";
-                IsDeleteSuccess = true;
-
-                await _loggerService.SendLog("Cuenta eliminada por el usuario.", Enums.ELogType.Info);
-
-                // Restart the app to force re-login (account is deactivated)
-                var exePath = Environment.ProcessPath;
-                if (exePath != null) System.Diagnostics.Process.Start(exePath);
-                Application.Current.Shutdown();
+                _loginService.ClearLocalSession(clearLastUsername: true);
+                _windowService.ShowLoginWindow();
+                return;
             }
-            else
-            {
-                DeleteStatusMessage = errorMessage ?? "Error al eliminar la cuenta.";
-                IsDeleteSuccess = false;
-            }
+
+            DeleteStatusMessage = errorMessage ?? "Error al eliminar la cuenta.";
+            IsDeleteSuccess = false;
         }
         finally
         {

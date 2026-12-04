@@ -10,6 +10,7 @@ using SkinHolderDesktop.Views.Shared;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using System.Windows;
 
 namespace SkinHolderDesktop.ViewModels;
 
@@ -17,6 +18,8 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
     IExtSitesRequestService extSitesRequestService, ILoggerService loggerService, IAuthSession authSession, IMessenger messenger,
     Func<RegistroDetailsViewModel> detailsViewModelFactory, Func<RegistroDetails> detailsWindowFactory, Func<RegistroListViewModel> listViewModelFactory, Func<RegistroList> listWindowFactory) : ObservableObject, IDisposable
 {
+    private readonly CancellationTokenSource _cts = new();
+
     private List<UserItem> _userItems = [];
 
     private Registro _registro = new();
@@ -42,17 +45,22 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
     [ObservableProperty] public partial bool BotonesHabilitados { get; set; } = true;
 
     [RelayCommand]
-    private async Task ConsultarAsync() => await EjecutarConsulta(async () =>
+    private async Task ConsultarAsync() => await EjecutarConsulta(async ct =>
                                                 {
-                                                    await ObtenerUserItems();
+                                                    await ObtenerUserItems(ct);
 
                                                     TotalItems = _userItems.Count;
 
-                                                    await ObtenerPrecios();
+                                                    await ObtenerPrecios(ct);
                                                 });
 
-    private async Task EjecutarConsulta(Func<Task> accion)
+    private async Task EjecutarConsulta(Func<CancellationToken, Task> accion)
     {
+        if (_disposed) return;
+
+        var ct = _cts.Token;
+        var sessionUserId = authSession.UserId;
+
         BotonesHabilitados = false;
         DetallesSteamEnabled = false;
         DetallesGamerPayEnabled = false;
@@ -60,20 +68,29 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
 
         try
         {
+            ct.ThrowIfCancellationRequested();
             Reset();
-            await accion();
-            await GuardarRegistro();
+            await accion(ct);
+            ct.ThrowIfCancellationRequested();
+            await GuardarRegistro(sessionUserId, ct);
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch (Exception ex)
         {
-            await loggerService.SendLog($"Error al consultar precios: {ex.Message}", ELogType.Error);
+            if (!ct.IsCancellationRequested)
+                await loggerService.SendLog($"Error al consultar precios: {ex.Message}", ELogType.Error);
         }
         finally
         {
-            BotonesHabilitados = true;
-            DetallesSteamEnabled = TotalSteam > 0;
-            DetallesGamerPayEnabled = TotalGamerPay > 0;
-            DetallesCSFloatEnabled = TotalCSFloat > 0;
+            if (!_disposed)
+            {
+                BotonesHabilitados = true;
+                DetallesSteamEnabled = TotalSteam > 0;
+                DetallesGamerPayEnabled = TotalGamerPay > 0;
+                DetallesCSFloatEnabled = TotalCSFloat > 0;
+            }
         }
     }
 
@@ -93,20 +110,26 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
         _registro = new Registro();
     }
 
-    private async Task ObtenerUserItems() => _userItems = await userItemService.GetUserItemsAsync();
+    private async Task ObtenerUserItems(CancellationToken ct) => _userItems = await userItemService.GetUserItemsAsync(ct);
 
-    private async Task ObtenerPrecios()
+    private async Task ObtenerPrecios(CancellationToken ct)
     {
-        var gamerPayResponse = await extSitesRequestService.MakeGamerPayRequestAsync();
+        var gamerPayResponse = await extSitesRequestService.MakeGamerPayRequestAsync(ct);
+
+        ct.ThrowIfCancellationRequested();
 
         if (gamerPayResponse.Length == 0) await loggerService.SendLog("Consulta cancelada porque no se han podido obtener los items de GamerPay.", ELogType.Error);
 
         foreach (var userItem in _userItems)
         {
+            ct.ThrowIfCancellationRequested();
+
             var steamHashName = string.IsNullOrWhiteSpace(userItem.SteamHashName) ? userItem.ItemName : userItem.SteamHashName;
             var gamerPayLookupName = string.IsNullOrWhiteSpace(userItem.GamerPayName) ? userItem.ItemName : userItem.GamerPayName;
 
-            var steamResponse = await steamRequestService.MakeRequestAsync(steamHashName);
+            var steamResponse = await steamRequestService.MakeRequestAsync(steamHashName, cancellationToken: ct);
+
+            ct.ThrowIfCancellationRequested();
 
             var gamerPayItem = gamerPayResponse.FirstOrDefault(gp => string.Equals(gp.Name?.Trim(), gamerPayLookupName?.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -132,28 +155,34 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
             ProgresoGamerPay++;
             ProgresoCSFloat++;
 
-            await Task.Delay(3000);
+            await Task.Delay(3000, ct);
         }
     }
 
-    private async Task GuardarRegistro()
+    private async Task GuardarRegistro(int sessionUserId, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+        if (!authSession.IsAuthenticated || authSession.UserId != sessionUserId) return;
+
         _registro = new Registro
         {
             Fechahora = DateTime.Now,
             Totalsteam = TotalSteam,
             Totalgamerpay = TotalGamerPay,
             Totalcsfloat = TotalCSFloat,
-            Userid = authSession.UserId
+            Userid = sessionUserId
         };
 
-        var registroId = await registroService.CreateRegistroAsync(_registro);
+        var registroId = await registroService.CreateRegistroAsync(_registro, ct);
+
+        ct.ThrowIfCancellationRequested();
+        if (registroId < 1 || !authSession.IsAuthenticated || authSession.UserId != sessionUserId) return;
 
         _itemPrecios.ForEach(ip => ip.Registroid = registroId);
 
-        var successItemPrecios = await itemPrecioService.CreateItemPreciosAsync(_itemPrecios);
+        var successItemPrecios = await itemPrecioService.CreateItemPreciosAsync(_itemPrecios, ct);
 
-        if (registroId < 1 || !successItemPrecios) return;
+        if (!successItemPrecios || ct.IsCancellationRequested) return;
 
         messenger.Send(new RefreshLastRegistroMessage());
     }
@@ -166,6 +195,8 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
 
         var detailsWindow = detailsWindowFactory();
         detailsWindow.DataContext = viewModel;
+        if (Application.Current?.MainWindow is { IsLoaded: true } owner)
+            detailsWindow.Owner = owner;
 
         detailsWindow.ShowDialog();
     }
@@ -178,6 +209,8 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
 
         var listWindow = listWindowFactory();
         listWindow.DataContext = viewModel;
+        if (Application.Current?.MainWindow is { IsLoaded: true } owner)
+            listWindow.Owner = owner;
 
         listWindow.ShowDialog();
     }
@@ -211,6 +244,8 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
         if (_disposed) return;
 
         _disposed = true;
+        _cts.Cancel();
+        _cts.Dispose();
         GC.SuppressFinalize(this);
     }
 }

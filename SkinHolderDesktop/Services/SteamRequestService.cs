@@ -8,7 +8,7 @@ namespace SkinHolderDesktop.Services;
 
 public interface ISteamRequestService
 {
-    public Task<SteamItemInfo> MakeRequestAsync(string marketHashName, string country = "ES", int currency = 3, int appId = 730);
+    public Task<SteamItemInfo> MakeRequestAsync(string marketHashName, string country = "ES", int currency = 3, int appId = 730, CancellationToken cancellationToken = default);
 }
 
 public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpClient, ILoggerService loggerService) : ISteamRequestService
@@ -19,19 +19,21 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
     private readonly ILoggerService _loggerService = loggerService;
 
-    public async Task<SteamItemInfo> MakeRequestAsync(string marketHashName, string country = "ES", int currency = 3, int appId = 730)
+    public async Task<SteamItemInfo> MakeRequestAsync(string marketHashName, string country = "ES", int currency = 3, int appId = 730, CancellationToken cancellationToken = default)
     {
         var url = string.Format(BaseUrl, country, currency, appId, marketHashName);
         var attempts = 0;
 
         while (attempts <= MaxRetryAttempts)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
-                var response = await _client.GetAsync(url);
+                var response = await _client.GetAsync(url, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    var responseContent = await response.Content.ReadAsStringAsync();
+                    var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
                     return new SteamItemInfo
                     {
@@ -43,6 +45,10 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
                 }
 
                 await _loggerService.SendLog($"Respuesta no satisfactoria de Steam para '{marketHashName}'. Código: {(int)response.StatusCode}. Intento {attempts + 1}/{MaxRetryAttempts + 1}", ELogType.Warning);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (HttpRequestException ex)
             {
@@ -58,7 +64,7 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
             }
 
             attempts++;
-            if (attempts <= MaxRetryAttempts) await Task.Delay(TimeSpan.FromSeconds(2));
+            if (attempts <= MaxRetryAttempts) await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
         }
 
         return new SteamItemInfo

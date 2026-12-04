@@ -20,9 +20,8 @@ public static class DependencyInjection
         // ViewModels
         services.AddSingleton<GlobalViewModel>();
         services.AddSingleton<IAuthSession>(provider => provider.GetRequiredService<GlobalViewModel>());
-        services.AddSingleton<ITokenProvider>(provider => provider.GetRequiredService<IAuthSession>());
-        services.AddSingleton<LoginViewModel>();
-        services.AddSingleton<MainViewModel>();
+        services.AddTransient<LoginViewModel>();
+        services.AddTransient<MainViewModel>();
         services.AddTransient<RegistrosViewModel>();
         services.AddTransient<UserItemsViewModel>();
         services.AddTransient<UserSettingsViewModel>();
@@ -35,6 +34,7 @@ public static class DependencyInjection
         services.AddTransient<UserItemViewModel>();
 
         // Services
+        services.AddSingleton<ISessionStorage, SessionStorage>();
         services.AddSingleton<IWindowService, WindowService>();
         services.AddSingleton<ILoginService, LoginService>();
         services.AddSingleton<ILoggerService, LoggerService>();
@@ -47,8 +47,8 @@ public static class DependencyInjection
         services.AddSingleton<IUserSettingsService, UserSettingsService>();
 
         // Views
-        services.AddSingleton<LoginWindow>();
-        services.AddSingleton<MainWindow>();
+        services.AddTransient<LoginWindow>();
+        services.AddTransient<MainWindow>();
         services.AddTransient<RegistroDetails>();
         services.AddTransient<RegistroList>();
 
@@ -76,19 +76,22 @@ public static class DependencyInjection
             PropertyNameCaseInsensitive = true
         });
 
-        // HttpClient with session handling
-        services.AddSingleton<AuthenticationHandler>();
-        services.AddTransient<UnauthorizedHandler>();
+        var apiBaseAddress = new Uri("https://shapi.jagoba.dev");
+
+        services.AddKeyedSingleton("auth", (_, _) => new HttpClient
+        {
+            BaseAddress = apiBaseAddress,
+            Timeout = TimeSpan.FromSeconds(15)
+        });
+
+        services.AddSingleton<AuthHandler>();
 
         services.AddSingleton(provider =>
         {
-            var authHandler = provider.GetRequiredService<AuthenticationHandler>();
-            var unauthorizedHandler = provider.GetRequiredService<UnauthorizedHandler>();
+            var authHandler = provider.GetRequiredService<AuthHandler>();
+            authHandler.InnerHandler = new HttpClientHandler();
 
-            unauthorizedHandler.InnerHandler = new HttpClientHandler();
-            authHandler.InnerHandler = unauthorizedHandler;
-
-            return new HttpClient(authHandler) { BaseAddress = new Uri("https://shapi.jagoba.dev") };
+            return new HttpClient(authHandler) { BaseAddress = apiBaseAddress };
         });
 
         services.AddKeyedSingleton("steam", (_, _) => new HttpClient());

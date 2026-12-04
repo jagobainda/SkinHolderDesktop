@@ -5,6 +5,7 @@ using SkinHolderDesktop.Services;
 using SkinHolderDesktop.Views.Shared;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Data;
 
 namespace SkinHolderDesktop.ViewModels.Shared;
@@ -175,6 +176,11 @@ public partial class RegistroListViewModel : ObservableObject
 
             var detailsWindow = _detailsWindowFactory();
             detailsWindow.DataContext = viewModel;
+
+            var owner = Application.Current?.Windows.OfType<RegistroList>().FirstOrDefault(w => w.IsLoaded)
+                ?? Application.Current?.MainWindow;
+            if (owner?.IsLoaded == true)
+                detailsWindow.Owner = owner;
 
             detailsWindow.Show();
         }
