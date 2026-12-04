@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SkinHolderDesktop.Core;
 using SkinHolderDesktop.Services;
 using SkinHolderDesktop.Views.Dialogs;
+using System.Collections.ObjectModel;
 
 namespace SkinHolderDesktop.ViewModels;
 
@@ -16,6 +17,9 @@ public partial class UserSettingsViewModel(
     private readonly IAuthSession _authSession = authSession;
     private readonly ILoginService _loginService = loginService;
     private readonly IWindowService _windowService = windowService;
+    private readonly CancellationTokenSource _cts = new();
+    private bool _sessionsLoadStarted;
+    private bool _sessionsReloadPending;
 
     [ObservableProperty] public partial string Username { get; set; } = string.Empty;
     [ObservableProperty] public partial string CreatedAtText { get; set; } = string.Empty;
@@ -31,9 +35,25 @@ public partial class UserSettingsViewModel(
     [ObservableProperty] public partial string DeleteStatusMessage { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsDeleteSuccess { get; set; }
 
+    public ObservableCollection<ActiveSessionItem> Sessions { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadSessionsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RevokeSessionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LogoutAllCommand))]
+    public partial bool IsSessionsBusy { get; set; }
+
+    [ObservableProperty] public partial string? SessionsErrorMessage { get; set; }
+    [ObservableProperty] public partial string? SessionsStatusMessage { get; set; }
+    [ObservableProperty] public partial bool IsSessionsStatusSuccess { get; set; }
+    [ObservableProperty] public partial bool HasNoSessions { get; set; }
+
     [RelayCommand]
     private async Task InitializeAsync()
     {
+        var sessionsTask = _sessionsLoadStarted ? Task.CompletedTask : LoadSessionsAsync();
+        _sessionsLoadStarted = true;
+
         IsLoading = true;
 
         try
@@ -55,6 +75,8 @@ public partial class UserSettingsViewModel(
         {
             IsLoading = false;
         }
+
+        await sessionsTask;
     }
 
     [RelayCommand]
@@ -110,6 +132,7 @@ public partial class UserSettingsViewModel(
                 CurrentPassword = string.Empty;
                 NewPassword = string.Empty;
                 ConfirmNewPassword = string.Empty;
+                await ReloadSessionsWhenIdleAsync();
             }
             else
             {
@@ -165,5 +188,136 @@ public partial class UserSettingsViewModel(
         }
     }
 
-    public void Dispose() => GC.SuppressFinalize(this);
+    private bool CanUseSessions() => !IsSessionsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanUseSessions))]
+    private Task LoadSessionsAsync() => RunSessionsRequestAsync(ReloadSessionsAsync);
+
+    [RelayCommand(CanExecute = nameof(CanUseSessions))]
+    private async Task RevokeSessionAsync(ActiveSessionItem session)
+    {
+        var confirm = CustomMessageBox.Show(
+            $"Cerrar la sesión de {session.DeviceName}",
+            session.IsCurrent
+                ? "Es la sesión que estás usando ahora. Tendrás que volver a iniciar sesión."
+                : "Ese dispositivo tendrá que volver a iniciar sesión.",
+            CustomMessageBoxButton.YesNo,
+            CustomMessageBoxIcon.Error);
+
+        if (confirm != true) return;
+
+        await RunSessionsRequestAsync(async cancellationToken =>
+        {
+            var (success, errorCode, errorMessage) = await _userSettingsService.RevokeSessionAsync(session.Id, cancellationToken);
+            if (cancellationToken.IsCancellationRequested) return;
+
+            if (success && session.IsCurrent)
+            {
+                ReturnToLogin();
+                return;
+            }
+
+            IsSessionsStatusSuccess = success;
+            SessionsStatusMessage = success ? "Sesión cerrada correctamente." : errorMessage ?? "No se ha podido cerrar la sesión.";
+
+            if (success || errorCode == "session_not_found")
+                await ReloadSessionsAsync(cancellationToken);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseSessions))]
+    private async Task LogoutAllAsync()
+    {
+        var confirm = CustomMessageBox.Show(
+            "Cerrar sesión en todos los dispositivos",
+            "Se cerrarán todas tus sesiones, incluida esta. Tendrás que volver a iniciar sesión en cada dispositivo.",
+            CustomMessageBoxButton.YesNo,
+            CustomMessageBoxIcon.Error);
+
+        if (confirm != true) return;
+
+        await RunSessionsRequestAsync(async cancellationToken =>
+        {
+            var (success, errorMessage) = await _userSettingsService.LogoutAllAsync(cancellationToken);
+            if (cancellationToken.IsCancellationRequested) return;
+
+            if (success)
+            {
+                ReturnToLogin();
+                return;
+            }
+
+            IsSessionsStatusSuccess = false;
+            SessionsStatusMessage = errorMessage ?? "No se ha podido cerrar sesión en todos los dispositivos.";
+        });
+    }
+
+    private async Task ReloadSessionsWhenIdleAsync()
+    {
+        if (IsSessionsBusy)
+            _sessionsReloadPending = true;
+        else
+            await LoadSessionsAsync();
+    }
+
+    private async Task RunSessionsRequestAsync(Func<CancellationToken, Task> request)
+    {
+        if (IsSessionsBusy || _cts.IsCancellationRequested) return;
+
+        var cancellationToken = _cts.Token;
+        IsSessionsBusy = true;
+        SessionsStatusMessage = null;
+
+        try
+        {
+            await request(cancellationToken);
+
+            if (_sessionsReloadPending && _authSession.IsAuthenticated && !cancellationToken.IsCancellationRequested)
+                await ReloadSessionsAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _sessionsReloadPending = false;
+            if (!cancellationToken.IsCancellationRequested)
+                IsSessionsBusy = false;
+        }
+    }
+
+    private async Task ReloadSessionsAsync(CancellationToken cancellationToken)
+    {
+        SessionsErrorMessage = null;
+
+        var (sessions, errorMessage) = await _userSettingsService.GetSessionsAsync(cancellationToken);
+        if (cancellationToken.IsCancellationRequested) return;
+
+        Sessions.Clear();
+        HasNoSessions = sessions is { Count: 0 };
+
+        if (sessions is null)
+        {
+            SessionsErrorMessage = errorMessage ?? "No se han podido cargar las sesiones";
+            return;
+        }
+
+        foreach (var session in sessions)
+            Sessions.Add(ActiveSessionItem.FromResponse(session));
+    }
+
+    private void ReturnToLogin()
+    {
+        _loginService.ClearLocalSession();
+        _windowService.ShowLoginWindow();
+    }
+
+    public void Dispose()
+    {
+        if (_cts.IsCancellationRequested) return;
+
+        _cts.Cancel();
+        _cts.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

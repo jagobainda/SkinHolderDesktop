@@ -1,5 +1,6 @@
 using SkinHolderDesktop.Enums;
 using SkinHolderDesktop.Models;
+using SkinHolderDesktop.Models.Auth;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -10,6 +11,9 @@ public interface IUserSettingsService
     public Task<UserInfoResponse?> GetUserInfoAsync();
     public Task<(bool Success, string? ErrorMessage)> ChangePasswordAsync(string currentPassword, string newPassword);
     public Task<(bool Success, string? ErrorMessage)> DeleteAccountAsync(string currentPassword);
+    public Task<(List<AuthSessionResponse>? Sessions, string? ErrorMessage)> GetSessionsAsync(CancellationToken cancellationToken);
+    public Task<(bool Success, string? ErrorCode, string? ErrorMessage)> RevokeSessionAsync(Guid sessionId, CancellationToken cancellationToken);
+    public Task<(bool Success, string? ErrorMessage)> LogoutAllAsync(CancellationToken cancellationToken);
 }
 
 public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions jsonOptions, ILoggerService loggerService) : BaseService(httpClient, jsonOptions), IUserSettingsService
@@ -122,6 +126,106 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         {
             await _loggerService.SendLog($"Error inesperado al eliminar cuenta: {ex.Message}", ELogType.Error);
             return (false, "Error inesperado.");
+        }
+    }
+
+    public async Task<(List<AuthSessionResponse>? Sessions, string? ErrorMessage)> GetSessionsAsync(CancellationToken cancellationToken)
+    {
+        const string fallbackMessage = "No se han podido cargar las sesiones";
+
+        try
+        {
+            using var response = await HttpClient.GetAsync("auth/sessions", cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var (code, message) = await ReadProblemErrorAsync(response, fallbackMessage);
+                await _loggerService.SendLog($"Error al obtener sesiones. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                return (null, message);
+            }
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            return (JsonSerializer.Deserialize<List<AuthSessionResponse>>(json, JsonOptions) ?? [], null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            await _loggerService.SendLog($"Error de conexión al obtener sesiones: {ex.Message}", ELogType.Error);
+            return (null, "Error de conexión con el servidor.");
+        }
+        catch (JsonException ex)
+        {
+            await _loggerService.SendLog($"Error de deserialización al obtener sesiones: {ex.Message}", ELogType.Error);
+            return (null, fallbackMessage);
+        }
+        catch (TaskCanceledException ex)
+        {
+            await _loggerService.SendLog($"Timeout al obtener sesiones: {ex.Message}", ELogType.Warning);
+            return (null, "Tiempo de espera agotado.");
+        }
+        catch (Exception ex)
+        {
+            await _loggerService.SendLog($"Error inesperado al obtener sesiones: {ex.Message}", ELogType.Error);
+            return (null, "Error inesperado.");
+        }
+    }
+
+    public Task<(bool Success, string? ErrorCode, string? ErrorMessage)> RevokeSessionAsync(Guid sessionId, CancellationToken cancellationToken) => SendSessionCommandAsync(
+        HttpMethod.Delete,
+        $"auth/sessions/{Uri.EscapeDataString(sessionId.ToString("D"))}",
+        "cerrar sesión",
+        "No se ha podido cerrar la sesión.",
+        cancellationToken);
+
+    public async Task<(bool Success, string? ErrorMessage)> LogoutAllAsync(CancellationToken cancellationToken)
+    {
+        var (success, _, errorMessage) = await SendSessionCommandAsync(
+            HttpMethod.Post,
+            "auth/logout-all",
+            "cerrar sesión en todos los dispositivos",
+            "No se ha podido cerrar sesión en todos los dispositivos.",
+            cancellationToken);
+
+        return (success, errorMessage);
+    }
+
+    private async Task<(bool Success, string? ErrorCode, string? ErrorMessage)> SendSessionCommandAsync(HttpMethod method, string path, string action, string fallbackMessage, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(method, path);
+            using var response = await HttpClient.SendAsync(request, cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var (code, message) = await ReadProblemErrorAsync(response, fallbackMessage);
+                await _loggerService.SendLog($"Error al {action}. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                return (false, code, message);
+            }
+
+            return (true, null, null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            await _loggerService.SendLog($"Error de conexión al {action}: {ex.Message}", ELogType.Error);
+            return (false, null, "Error de conexión con el servidor.");
+        }
+        catch (TaskCanceledException ex)
+        {
+            await _loggerService.SendLog($"Timeout al {action}: {ex.Message}", ELogType.Warning);
+            return (false, null, "Tiempo de espera agotado.");
+        }
+        catch (Exception ex)
+        {
+            await _loggerService.SendLog($"Error inesperado al {action}: {ex.Message}", ELogType.Error);
+            return (false, null, "Error inesperado.");
         }
     }
 }
