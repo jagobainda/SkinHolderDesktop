@@ -11,6 +11,44 @@
              d:DesignHeight="511" 
              d:DesignWidth="834">
 
+    <UserControl.Resources>
+        <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyleWithBorderRadius}">
+            <Setter Property="BorderBrush" Value="#FF4444" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style x:Key="SessionsActionButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyleWithBorderRadius}">
+            <Setter Property="Width" Value="130" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <Style x:Key="StatusMessageTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="4 0 0 8" />
+            <Setter Property="Foreground" Value="#FF4444" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SessionLabelTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}" />
+            <Setter Property="Margin" Value="0 0 0 2" />
+        </Style>
+
+        <Style x:Key="SessionValueTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#DDDDDD" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="24 16 24 24">
 
@@ -65,19 +103,8 @@
                         <PasswordBox x:Name="ConfirmNewPasswordBox" Style="{StaticResource LoginPasswordBoxStyle}" PasswordChanged="ConfirmNewPasswordBox_PasswordChanged" Width="400" HorizontalAlignment="Left" />
                     </StackPanel>
 
-                    <TextBlock Text="{Binding PasswordStatusMessage}" FontSize="12" Margin="4 0 0 8"
-                               Visibility="{Binding PasswordStatusMessage, Converter={StaticResource StringToVisibilityConverter}}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#FF4444" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsPasswordSuccess}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <TextBlock Text="{Binding PasswordStatusMessage}" Style="{StaticResource StatusMessageTextStyle}" Tag="{Binding IsPasswordSuccess}"
+                               Visibility="{Binding PasswordStatusMessage, Converter={StaticResource StringToVisibilityConverter}}" />
 
                     <Button Command="{Binding ChangePasswordCommand}" Style="{StaticResource PrimaryButtonStyle}" Width="200" HorizontalAlignment="Left" IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}">
                         <ContentPresenter>
@@ -89,6 +116,117 @@
                             </ContentPresenter.Content>
                         </ContentPresenter>
                     </Button>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource RoundedPanelStyle}" Padding="20" Margin="0 0 0 16">
+                <StackPanel>
+                    <Grid Margin="0 0 0 14">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <iconPacks:PackIconLucide Kind="MonitorSmartphone" Width="16" Height="16" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="SESIONES ACTIVAS" FontSize="13" FontWeight="SemiBold" Foreground="#999999" VerticalAlignment="Center" Margin="8 0 0 0" />
+                        </StackPanel>
+
+                        <Button Command="{Binding LoadSessionsCommand}" Style="{StaticResource SessionsActionButtonStyle}" HorizontalAlignment="Right">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="RefreshCw" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="Actualizar" FontSize="13" Foreground="#DDDDDD" VerticalAlignment="Center" Margin="6 0 0 0" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="Actualizando sesiones…" FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" Margin="4 0 0 8"
+                               Visibility="{Binding IsSessionsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                    <StackPanel Margin="0 0 0 8" Visibility="{Binding SessionsErrorMessage, Converter={StaticResource StringToVisibilityConverter}}">
+                        <TextBlock Text="{Binding SessionsErrorMessage}" FontSize="12" Foreground="#FF4444" TextWrapping="Wrap" Margin="4 0 0 8" />
+                        <Button Command="{Binding LoadSessionsCommand}" Style="{StaticResource SessionsActionButtonStyle}" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="RefreshCw" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="Reintentar" FontSize="13" Foreground="#DDDDDD" VerticalAlignment="Center" Margin="6 0 0 0" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock Text="No hay sesiones activas." FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" Margin="4 0 0 8"
+                               Visibility="{Binding HasNoSessions, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                    <ItemsControl ItemsSource="{Binding Sessions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0 1 0 0" Padding="0 12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" Margin="0 0 16 0">
+                                            <StackPanel Orientation="Horizontal" Margin="0 0 0 8">
+                                                <TextBlock Text="{Binding DeviceName}" ToolTip="{Binding DeviceName}" MaxWidth="400" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <Border BorderBrush="{StaticResource PrimaryBrush}" BorderThickness="1" CornerRadius="4" Padding="6 1" Margin="8 0 0 0" VerticalAlignment="Center"
+                                                        Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <TextBlock Text="Esta sesión" FontSize="11" Foreground="{StaticResource PrimaryBrush}" />
+                                                </Border>
+                                            </StackPanel>
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="135" />
+                                                    <ColumnDefinition Width="135" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="Cliente" Style="{StaticResource SessionLabelTextStyle}" />
+                                                    <TextBlock Text="{Binding ClientName}" Style="{StaticResource SessionValueTextStyle}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Margin="0 0 12 0">
+                                                    <TextBlock Text="IP" Style="{StaticResource SessionLabelTextStyle}" />
+                                                    <TextBlock Text="{Binding IpAddress}" ToolTip="{Binding IpAddress}" Style="{StaticResource SessionValueTextStyle}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="Último uso" Style="{StaticResource SessionLabelTextStyle}" />
+                                                    <TextBlock Text="{Binding LastUsedText}" Style="{StaticResource SessionValueTextStyle}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="3">
+                                                    <TextBlock Text="Caduca" Style="{StaticResource SessionLabelTextStyle}" />
+                                                    <TextBlock Text="{Binding ExpiresText}" Style="{StaticResource SessionValueTextStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <Button Grid.Column="1" Style="{StaticResource DangerButtonStyle}" Width="150" Height="40" VerticalAlignment="Center"
+                                                Command="{Binding DataContext.RevokeSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <iconPacks:PackIconLucide Kind="LogOut" Width="14" Height="14" Foreground="#FF4444" VerticalAlignment="Center" />
+                                                <TextBlock Text="Cerrar sesión" FontSize="13" Foreground="#FF4444" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0 1 0 0" Padding="0 14 0 0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SessionsStatusMessage}" Style="{StaticResource StatusMessageTextStyle}" Tag="{Binding IsSessionsStatusSuccess}"
+                                       Visibility="{Binding SessionsStatusMessage, Converter={StaticResource StringToVisibilityConverter}}" />
+
+                            <Button Command="{Binding LogoutAllCommand}" Style="{StaticResource DangerButtonStyle}" Width="320" HorizontalAlignment="Left" Height="52">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <iconPacks:PackIconLucide Kind="LogOut" Width="14" Height="14" Foreground="#FF4444" VerticalAlignment="Center" />
+                                    <TextBlock Text="Cerrar sesión en todos los dispositivos" FontSize="13" Foreground="#FF4444" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
@@ -110,26 +248,10 @@
                         <PasswordBox x:Name="DeletePasswordBox" Style="{StaticResource LoginPasswordBoxStyle}" PasswordChanged="DeletePasswordBox_PasswordChanged" Width="400" HorizontalAlignment="Left" />
                     </StackPanel>
 
-                    <TextBlock Text="{Binding DeleteStatusMessage}" FontSize="12" Margin="4 0 0 8"
-                               Visibility="{Binding DeleteStatusMessage, Converter={StaticResource StringToVisibilityConverter}}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#FF4444" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsDeleteSuccess}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <TextBlock Text="{Binding DeleteStatusMessage}" Style="{StaticResource StatusMessageTextStyle}" Tag="{Binding IsDeleteSuccess}"
+                               Visibility="{Binding DeleteStatusMessage, Converter={StaticResource StringToVisibilityConverter}}" />
 
-                    <Button Command="{Binding DeleteAccountCommand}" Width="200" HorizontalAlignment="Left" Height="52" Margin="0" Cursor="Hand" IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource ButtonStyleWithBorderRadius}">
-                                <Setter Property="BorderBrush" Value="#FF4444" />
-                            </Style>
-                        </Button.Style>
+                    <Button Command="{Binding DeleteAccountCommand}" Style="{StaticResource DangerButtonStyle}" Width="200" HorizontalAlignment="Left" Height="52" IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <iconPacks:PackIconLucide Kind="Trash2" Width="14" Height="14" Foreground="#FF4444" VerticalAlignment="Center" />
                             <TextBlock Text="Eliminar cuenta" FontSize="13" Foreground="#FF4444" VerticalAlignment="Center" Margin="6 0 0 0" />
