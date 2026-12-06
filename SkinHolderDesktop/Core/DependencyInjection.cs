@@ -94,7 +94,7 @@ public static class DependencyInjection
             return new HttpClient(authHandler) { BaseAddress = apiBaseAddress };
         });
 
-        services.AddKeyedSingleton("steam", (_, _) => new HttpClient());
+        services.AddKeyedSingleton("steam", (_, _) => new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
         services.AddKeyedSingleton("extsites", (_, _) => new HttpClient());
 
         return services.BuildServiceProvider();
