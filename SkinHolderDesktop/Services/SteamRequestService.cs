@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using SkinHolderDesktop.Enums;
 using SkinHolderDesktop.Models;
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -13,89 +16,118 @@ public interface ISteamRequestService
 
 public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpClient, ILoggerService loggerService) : ISteamRequestService
 {
-    private const int MaxRetryAttempts = 5;
-    private readonly HttpClient _client = httpClient;
     private const string BaseUrl = "https://steamcommunity.com/market/priceoverview/?country={0}&currency={1}&appid={2}&market_hash_name={3}";
+    private const int MaxRateLimitWaits = 3;
+    private const int MaxTransientAttempts = 3;
+    private static readonly TimeSpan MinRequestInterval = TimeSpan.FromMilliseconds(3400);
+    private static readonly TimeSpan RateLimitDelay = TimeSpan.FromSeconds(65);
+    private static readonly TimeSpan TransientDelay = TimeSpan.FromSeconds(5);
 
-    private readonly ILoggerService _loggerService = loggerService;
+    private readonly SemaphoreSlim _requestLock = new(1, 1);
+    private long? _lastRequestStart;
 
     public async Task<SteamItemInfo> MakeRequestAsync(string marketHashName, string country = "ES", int currency = 3, int appId = 730, CancellationToken cancellationToken = default)
     {
-        var url = string.Format(BaseUrl, country, currency, appId, marketHashName);
-        var attempts = 0;
+        var url = string.Format(BaseUrl, country, currency, appId, Uri.EscapeDataString(marketHashName));
+        var rateLimitWaits = 0;
+        var transientAttempts = 0;
 
-        while (attempts <= MaxRetryAttempts)
+        while (true)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            HttpStatusCode? statusCode = null;
+            string failure;
 
             try
             {
-                var response = await _client.GetAsync(url, cancellationToken);
-                if (response.IsSuccessStatusCode)
-                {
-                    var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                using var response = await SendThrottledAsync(url, cancellationToken);
 
-                    return new SteamItemInfo
-                    {
-                        HashName = marketHashName,
-                        Price = await ExtractPriceFromJson(responseContent),
-                        IsError = false,
-                        IsWarning = attempts != 0
-                    };
-                }
+                if (response.IsSuccessStatusCode) return ParseItemInfo(marketHashName, await response.Content.ReadAsStringAsync(cancellationToken));
 
-                await _loggerService.SendLog($"Respuesta no satisfactoria de Steam para '{marketHashName}'. Código: {(int)response.StatusCode}. Intento {attempts + 1}/{MaxRetryAttempts + 1}", ELogType.Warning);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
+                statusCode = response.StatusCode;
+                failure = $"Código: {(int)response.StatusCode}";
             }
             catch (HttpRequestException ex)
             {
-                await _loggerService.SendLog($"Error de conexión con Steam API para '{marketHashName}': {ex.Message}", ELogType.Error);
+                failure = $"Error de conexión: {ex.Message}";
             }
-            catch (TaskCanceledException ex)
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                await _loggerService.SendLog($"Timeout con Steam API para '{marketHashName}': {ex.Message}", ELogType.Warning);
-            }
-            catch (Exception ex)
-            {
-                await _loggerService.SendLog($"Error inesperado en Steam API para '{marketHashName}': {ex.Message}", ELogType.Error);
+                failure = "Timeout";
             }
 
-            attempts++;
-            if (attempts <= MaxRetryAttempts) await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+            if (statusCode == HttpStatusCode.TooManyRequests)
+            {
+                if (rateLimitWaits == MaxRateLimitWaits) return await FailAsync(marketHashName, failure);
+
+                rateLimitWaits++;
+                await loggerService.SendLog($"Steam ha limitado las peticiones para '{marketHashName}'. Espera {rateLimitWaits}/{MaxRateLimitWaits} de {RateLimitDelay.TotalSeconds} s.", ELogType.Warning);
+                await Task.Delay(RateLimitDelay, cancellationToken);
+                continue;
+            }
+
+            if (++transientAttempts == MaxTransientAttempts) return await FailAsync(marketHashName, failure);
+
+            await Task.Delay(TransientDelay, cancellationToken);
         }
-
-        return new SteamItemInfo
-        {
-            HashName = marketHashName,
-            Price = -1,
-            IsError = true,
-            IsWarning = false
-        };
     }
 
-    private async Task<decimal> ExtractPriceFromJson(string input)
+    private async Task<HttpResponseMessage> SendThrottledAsync(string url, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(input)) return -1m;
+        await _requestLock.WaitAsync(cancellationToken);
 
         try
         {
-            using var doc = JsonDocument.Parse(input);
+            while (TimeUntilNextRequest() is var wait && wait > TimeSpan.Zero)
+                await Task.Delay(wait, cancellationToken);
 
-            if (!doc.RootElement.TryGetProperty("lowest_price", out var lowestPriceElement)) return -1m;
-
-            var priceString = lowestPriceElement.GetString()?
-                .Replace("-", "0")
-                .Replace("€", "") ?? string.Empty;
-
-            return decimal.TryParse(priceString, out var price) ? price : -1m;
+            _lastRequestStart = Stopwatch.GetTimestamp();
+            return await httpClient.GetAsync(url, cancellationToken);
         }
-        catch (JsonException ex)
+        finally
         {
-            await _loggerService.SendLog($"Error parsing JSON response: {ex.Message}", ELogType.Error);
-            return -1m;
+            _requestLock.Release();
         }
+    }
+
+    private TimeSpan TimeUntilNextRequest() => _lastRequestStart is { } lastStart ? MinRequestInterval - Stopwatch.GetElapsedTime(lastStart) : TimeSpan.Zero;
+
+    private async Task<SteamItemInfo> FailAsync(string marketHashName, string failure)
+    {
+        await loggerService.SendLog($"No se ha podido obtener el precio de Steam para '{marketHashName}'. {failure}", ELogType.Error);
+
+        return new SteamItemInfo { HashName = marketHashName, Price = -1, IsError = true };
+    }
+
+    private static SteamItemInfo ParseItemInfo(string marketHashName, string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                if (ParsePositivePrice(root, "lowest_price") is { } lowestPrice) return new SteamItemInfo { HashName = marketHashName, Price = lowestPrice };
+
+                if (ParsePositivePrice(root, "median_price") is { } medianPrice) return new SteamItemInfo { HashName = marketHashName, Price = medianPrice, IsWarning = true };
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+        }
+
+        return new SteamItemInfo { HashName = marketHashName, Price = -1, IsWarning = true };
+    }
+
+    private static decimal? ParsePositivePrice(JsonElement root, string propertyName)
+    {
+        if (!root.TryGetProperty(propertyName, out var element) || element.ValueKind != JsonValueKind.String) return null;
+
+        var normalized = new string([.. (element.GetString() ?? string.Empty).Where(c => char.IsAsciiDigit(c) || c is ',' or '.' or '-')])
+            .Replace("--", "00")
+            .Replace(".", string.Empty)
+            .Replace(',', '.');
+
+        return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) && price > 0 ? price : null;
     }
 }

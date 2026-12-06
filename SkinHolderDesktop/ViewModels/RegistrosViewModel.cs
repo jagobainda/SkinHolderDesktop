@@ -141,8 +141,6 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
 
             if (gamerPayItem != null) TotalGamerPay += gamerPayItem.Price * userItem.Cantidad;
 
-            // TODO: Implement CSFloat
-
             _itemPrecios.Add(new ItemPrecio
             {
                 Preciosteam = Math.Max(steamResponse.Price, 0.0m),
@@ -154,8 +152,6 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
             ProgresoSteam++;
             ProgresoGamerPay++;
             ProgresoCSFloat++;
-
-            await Task.Delay(3000, ct);
         }
     }
 
