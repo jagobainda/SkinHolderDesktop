@@ -6,6 +6,7 @@ using SkinHolderDesktop.ViewModels.Shared;
 using SkinHolderDesktop.Views;
 using SkinHolderDesktop.Views.Partials;
 using SkinHolderDesktop.Views.Shared;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -17,7 +18,6 @@ public static class DependencyInjection
     {
         var services = new ServiceCollection();
 
-        // ViewModels
         services.AddSingleton<GlobalViewModel>();
         services.AddSingleton<IAuthSession>(provider => provider.GetRequiredService<GlobalViewModel>());
         services.AddTransient<LoginViewModel>();
@@ -26,14 +26,11 @@ public static class DependencyInjection
         services.AddTransient<UserItemsViewModel>();
         services.AddTransient<UserSettingsViewModel>();
 
-        // Shared ViewModels
         services.AddTransient<RegistroDetailsViewModel>();
         services.AddTransient<RegistroListViewModel>();
 
-        // Partial ViewModels
         services.AddTransient<UserItemViewModel>();
 
-        // Services
         services.AddSingleton<ISessionStorage, SessionStorage>();
         services.AddSingleton<IWindowService, WindowService>();
         services.AddSingleton<ILoginService, LoginService>();
@@ -46,19 +43,16 @@ public static class DependencyInjection
         services.AddSingleton<IUserItemService, UserItemService>();
         services.AddSingleton<IUserSettingsService, UserSettingsService>();
 
-        // Views
         services.AddTransient<LoginWindow>();
         services.AddTransient<MainWindow>();
         services.AddTransient<RegistroDetails>();
         services.AddTransient<RegistroList>();
 
-        // Partial Views
         services.AddTransient<Bienvenida>();
         services.AddTransient<Registros>();
         services.AddTransient<UserItems>();
         services.AddTransient<UserSettings>();
 
-        // View factories
         services.AddSingleton<Func<Bienvenida>>(p => () => p.GetRequiredService<Bienvenida>());
         services.AddSingleton<Func<Registros>>(p => () => p.GetRequiredService<Registros>());
         services.AddSingleton<Func<UserItems>>(p => () => p.GetRequiredService<UserItems>());
@@ -68,7 +62,6 @@ public static class DependencyInjection
         services.AddSingleton<Func<RegistroListViewModel>>(p => () => p.GetRequiredService<RegistroListViewModel>());
         services.AddSingleton<Func<RegistroList>>(p => () => p.GetRequiredService<RegistroList>());
 
-        // Singletons
         services.AddSingleton<IMessenger, WeakReferenceMessenger>();
 
         services.AddSingleton(new JsonSerializerOptions
@@ -96,6 +89,7 @@ public static class DependencyInjection
 
         services.AddKeyedSingleton("steam", (_, _) => new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
         services.AddKeyedSingleton("extsites", (_, _) => new HttpClient());
+        services.AddKeyedSingleton("csfloat", (_, _) => new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30) });
 
         return services.BuildServiceProvider();
     }
