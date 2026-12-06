@@ -115,6 +115,7 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
     private async Task ObtenerPrecios(CancellationToken ct)
     {
         var gamerPayResponse = await extSitesRequestService.MakeGamerPayRequestAsync(ct);
+        var csFloatResponse = await extSitesRequestService.MakeCSFloatRequestAsync(ct);
 
         ct.ThrowIfCancellationRequested();
 
@@ -126,12 +127,14 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
 
             var steamHashName = string.IsNullOrWhiteSpace(userItem.SteamHashName) ? userItem.ItemName : userItem.SteamHashName;
             var gamerPayLookupName = string.IsNullOrWhiteSpace(userItem.GamerPayName) ? userItem.ItemName : userItem.GamerPayName;
+            var csFloatLookupName = (string.IsNullOrWhiteSpace(userItem.CSFloatMarketHashName) ? userItem.ItemName : userItem.CSFloatMarketHashName)?.Trim();
 
             var steamResponse = await steamRequestService.MakeRequestAsync(steamHashName, cancellationToken: ct);
 
             ct.ThrowIfCancellationRequested();
 
             var gamerPayItem = gamerPayResponse.FirstOrDefault(gp => string.Equals(gp.Name?.Trim(), gamerPayLookupName?.Trim(), StringComparison.OrdinalIgnoreCase));
+            var csFloatPrice = csFloatLookupName is not null && csFloatResponse.TryGetValue(csFloatLookupName, out var price) ? price : 0.0m;
 
             if (steamResponse.IsWarning) ItemsWarningSteam++;
 
@@ -141,11 +144,13 @@ public partial class RegistrosViewModel(IRegistroService registroService, IItemP
 
             if (gamerPayItem != null) TotalGamerPay += gamerPayItem.Price * userItem.Cantidad;
 
+            if (csFloatPrice > 0) TotalCSFloat += csFloatPrice * userItem.Cantidad;
+
             _itemPrecios.Add(new ItemPrecio
             {
                 Preciosteam = Math.Max(steamResponse.Price, 0.0m),
                 Preciogamerpay = gamerPayItem?.Price ?? 0.0m,
-                Preciocsfloat = 0.0m,
+                Preciocsfloat = csFloatPrice,
                 Useritemid = userItem.Useritemid
             });
 

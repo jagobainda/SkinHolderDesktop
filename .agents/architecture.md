@@ -34,8 +34,8 @@ root. Paths below are relative to that folder.
   and expires the session if the retry is still rejected.
 - The keyed `auth` client has no handler. Only `LoginService` uses it, for login,
   refresh and logout, so `AuthHandler` never recurses.
-- The keyed `steam` and `extsites` clients talk to third parties and never carry
-  the API token.
+- The keyed `steam`, `extsites` and `csfloat` clients talk to third parties and
+  never carry the API token.
 - Inject keyed clients with `[FromKeyedServices("...")]`. Services derive from
   `BaseService`, which provides JSON helpers and problem-details error mapping.
 
