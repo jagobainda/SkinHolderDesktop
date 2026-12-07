@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using SkinHolderDesktop.Models;
 using SkinHolderDesktop.Services;
 using SkinHolderDesktop.Views.Shared;
@@ -12,16 +13,13 @@ namespace SkinHolderDesktop.ViewModels.Shared;
 
 public class RegistroItem
 {
-    public long Registroid { get; set; }
-    public DateTime Fechahora { get; set; }
-    public decimal Totalsteam { get; set; }
-    public decimal Totalgamerpay { get; set; }
-    public decimal Totalcsfloat { get; set; }
+    public long RegistroId { get; set; }
+    public DateTimeOffset FechaHora { get; set; }
+    public decimal? TotalSteam { get; set; }
+    public decimal? TotalCsFloat { get; set; }
+    public decimal? TotalBuff { get; set; }
 
-    public string FechaFormatted => Fechahora.ToString("dd/MM/yyyy HH:mm");
-    public string SteamFormatted => $"{Totalsteam:F2} €";
-    public string GamerPayFormatted => $"{Totalgamerpay:F2} €";
-    public string CSFloatFormatted => $"{Totalcsfloat:F2} €";
+    public string FechaFormatted => FechaHora.ToString("dd/MM/yyyy HH:mm");
 }
 
 public enum RegistroSortColumn
@@ -29,15 +27,14 @@ public enum RegistroSortColumn
     None,
     Fecha,
     Steam,
-    GamerPay,
-    CSFloat
+    CSFloat,
+    Buff
 }
 
 public partial class RegistroListViewModel : ObservableObject
 {
     private readonly IRegistroService _registroService;
-    private readonly IItemPrecioService _itemPrecioService;
-    private readonly IUserItemService _userItemService;
+    private readonly IMessenger _messenger;
     private readonly Func<RegistroDetailsViewModel> _detailsViewModelFactory;
     private readonly Func<RegistroDetails> _detailsWindowFactory;
 
@@ -50,17 +47,16 @@ public partial class RegistroListViewModel : ObservableObject
 
     [ObservableProperty] public partial string FechaSortIndicator { get; set; } = "▼";
     [ObservableProperty] public partial string SteamSortIndicator { get; set; } = "";
-    [ObservableProperty] public partial string GamerPaySortIndicator { get; set; } = "";
     [ObservableProperty] public partial string CsFloatSortIndicator { get; set; } = "";
+    [ObservableProperty] public partial string BuffSortIndicator { get; set; } = "";
 
     private ICollectionView? _registrosView;
     private List<Registro> _fullRegistros = [];
 
-    public RegistroListViewModel(IRegistroService registroService, IItemPrecioService itemPrecioService, IUserItemService userItemService, Func<RegistroDetailsViewModel> detailsViewModelFactory, Func<RegistroDetails> detailsWindowFactory)
+    public RegistroListViewModel(IRegistroService registroService, IMessenger messenger, Func<RegistroDetailsViewModel> detailsViewModelFactory, Func<RegistroDetails> detailsWindowFactory)
     {
         _registroService = registroService;
-        _itemPrecioService = itemPrecioService;
-        _userItemService = userItemService;
+        _messenger = messenger;
         _detailsViewModelFactory = detailsViewModelFactory;
         _detailsWindowFactory = detailsWindowFactory;
 
@@ -77,18 +73,18 @@ public partial class RegistroListViewModel : ObservableObject
 
             var registroItems = _fullRegistros.Select(r => new RegistroItem
             {
-                Registroid = r.Registroid,
-                Fechahora = r.Fechahora,
-                Totalsteam = r.Totalsteam,
-                Totalgamerpay = r.Totalgamerpay,
-                Totalcsfloat = r.Totalcsfloat
+                RegistroId = r.RegistroId,
+                FechaHora = r.FechaHora,
+                TotalSteam = r.TotalSteam,
+                TotalCsFloat = r.TotalCsFloat,
+                TotalBuff = r.TotalBuff
             }).ToList();
 
             Registros = new ObservableCollection<RegistroItem>(registroItems);
 
             _registrosView = CollectionViewSource.GetDefaultView(Registros);
 
-            _registrosView.SortDescriptions.Add(new SortDescription(nameof(RegistroItem.Fechahora), ListSortDirection.Descending));
+            _registrosView.SortDescriptions.Add(new SortDescription(nameof(RegistroItem.FechaHora), ListSortDirection.Descending));
             CurrentSortColumn = RegistroSortColumn.Fecha;
             UpdateSortIndicators();
         }
@@ -99,16 +95,16 @@ public partial class RegistroListViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void SortByFecha() => SortByColumn(RegistroSortColumn.Fecha, nameof(RegistroItem.Fechahora));
+    private void SortByFecha() => SortByColumn(RegistroSortColumn.Fecha, nameof(RegistroItem.FechaHora));
 
     [RelayCommand]
-    private void SortBySteam() => SortByColumn(RegistroSortColumn.Steam, nameof(RegistroItem.Totalsteam));
+    private void SortBySteam() => SortByColumn(RegistroSortColumn.Steam, nameof(RegistroItem.TotalSteam));
 
     [RelayCommand]
-    private void SortByGamerPay() => SortByColumn(RegistroSortColumn.GamerPay, nameof(RegistroItem.Totalgamerpay));
+    private void SortByCSFloat() => SortByColumn(RegistroSortColumn.CSFloat, nameof(RegistroItem.TotalCsFloat));
 
     [RelayCommand]
-    private void SortByCSFloat() => SortByColumn(RegistroSortColumn.CSFloat, nameof(RegistroItem.Totalcsfloat));
+    private void SortByBuff() => SortByColumn(RegistroSortColumn.Buff, nameof(RegistroItem.TotalBuff));
 
     private void SortByColumn(RegistroSortColumn column, string propertyName)
     {
@@ -132,8 +128,8 @@ public partial class RegistroListViewModel : ObservableObject
     {
         FechaSortIndicator = "";
         SteamSortIndicator = "";
-        GamerPaySortIndicator = "";
         CsFloatSortIndicator = "";
+        BuffSortIndicator = "";
 
         var indicator = CurrentSortDirection == ListSortDirection.Ascending ? "▲" : "▼";
 
@@ -145,11 +141,11 @@ public partial class RegistroListViewModel : ObservableObject
             case RegistroSortColumn.Steam:
                 SteamSortIndicator = indicator;
                 break;
-            case RegistroSortColumn.GamerPay:
-                GamerPaySortIndicator = indicator;
-                break;
             case RegistroSortColumn.CSFloat:
                 CsFloatSortIndicator = indicator;
+                break;
+            case RegistroSortColumn.Buff:
+                BuffSortIndicator = indicator;
                 break;
         }
     }
@@ -161,18 +157,11 @@ public partial class RegistroListViewModel : ObservableObject
 
         try
         {
-            var registro = _fullRegistros.FirstOrDefault(r => r.Registroid == registroId);
+            var registro = _fullRegistros.FirstOrDefault(r => r.RegistroId == registroId);
             if (registro == null) return;
 
-            var itemPrecios = await _itemPrecioService.GetItemPreciosAsync(registroId);
-            var userItems = await _userItemService.GetUserItemsAsync();
-
-            var relevantUserItems = userItems
-                .Where(ui => itemPrecios.Any(ip => ip.Useritemid == ui.Useritemid))
-                .ToList();
-
             var viewModel = _detailsViewModelFactory();
-            viewModel.Initialize(registro, relevantUserItems, itemPrecios, $"Detalles - {registro.Fechahora:dd/MM/yyyy HH:mm}");
+            await viewModel.InitializeAsync(registro, $"Detalles - {registro.FechaHora:dd/MM/yyyy HH:mm}");
 
             var detailsWindow = _detailsWindowFactory();
             detailsWindow.DataContext = viewModel;
@@ -197,8 +186,8 @@ public partial class RegistroListViewModel : ObservableObject
 
         try
         {
-            await _itemPrecioService.DeleteItemPreciosAsync(registroId);
-            await _registroService.DeleteRegistroAsync(registroId);
+            if (await _registroService.DeleteRegistroAsync(registroId))
+                _messenger.Send(new RefreshLastRegistroMessage());
 
             await InitializeAsync();
         }

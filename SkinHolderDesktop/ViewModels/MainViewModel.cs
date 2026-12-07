@@ -14,15 +14,15 @@ public class RefreshLastRegistroMessage { }
 public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastRegistroMessage>, IDisposable
 {
     [ObservableProperty] public partial string SteamPing { get; set; } = "-";
-    [ObservableProperty] public partial string GamerPayPing { get; set; } = "-";
+    [ObservableProperty] public partial string BuffPing { get; set; } = "-";
     [ObservableProperty] public partial string SkinHolderDbPing { get; set; } = "-";
     [ObservableProperty] public partial string EstadoSkinHolderDb { get; set; } = "-";
-    [ObservableProperty] public partial string SteamLast { get; set; } = "0.00";
-    [ObservableProperty] public partial string GamerPayLast { get; set; } = "0.00";
-    [ObservableProperty] public partial string CsFloatLast { get; set; } = "0.00";
+    [ObservableProperty] public partial decimal? SteamLast { get; set; }
+    [ObservableProperty] public partial decimal? CsFloatLast { get; set; }
+    [ObservableProperty] public partial decimal? BuffLast { get; set; }
 
     [ObservableProperty] public partial Brush SteamPingBrush { get; set; } = Brushes.White;
-    [ObservableProperty] public partial Brush GamerPayPingBrush { get; set; } = Brushes.White;
+    [ObservableProperty] public partial Brush BuffPingBrush { get; set; } = Brushes.White;
     [ObservableProperty] public partial Brush SkinHolderDbPingBrush { get; set; } = Brushes.White;
     [ObservableProperty] public partial Brush EstadoSkinHolderDbBrush { get; set; } = Brushes.White;
 
@@ -63,7 +63,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     public async Task InitializeAsync()
     {
         _ = Task.Run(() => GetPingsAsync(_cts.Token), _cts.Token);
-        await GetLastRegistroPrecioTotalAsync();
+        await GetLatestRegistroPrecioTotalAsync();
     }
 
     private async Task GetPingsAsync(CancellationToken cancellationToken)
@@ -73,23 +73,23 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
             while (!cancellationToken.IsCancellationRequested)
             {
                 var steam = ConnectionPing.GetPingTime("steamcommunity.com");
-                var gamer = ConnectionPing.GetPingTime("gamerpay.gg");
+                var buff = ConnectionPing.GetPingTime("prices.csgotrader.app");
                 var db = ConnectionPing.GetPingTime("shapi.jagoba.dev");
 
                 SteamPing = steam.ToString();
-                GamerPayPing = gamer.ToString();
+                BuffPing = buff.ToString();
                 SkinHolderDbPing = db.ToString();
                 EstadoSkinHolderDb = db > -1 ? "ACTIVO" : "INACTIVO";
 
                 SteamPingBrush = steam > -1 ? _primaryBrush : _failBrush;
-                GamerPayPingBrush = gamer > -1 ? _primaryBrush : _failBrush;
+                BuffPingBrush = buff > -1 ? _primaryBrush : _failBrush;
                 SkinHolderDbPingBrush = _primaryBrush;
                 EstadoSkinHolderDbBrush = db > -1 ? _primaryBrush : _failBrush;
 
                 await Task.Delay(1000, cancellationToken);
 
                 SteamPingBrush = Brushes.White;
-                GamerPayPingBrush = Brushes.White;
+                BuffPingBrush = Brushes.White;
                 SkinHolderDbPingBrush = Brushes.White;
                 EstadoSkinHolderDbBrush = Brushes.White;
 
@@ -101,16 +101,16 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
         }
     }
 
-    private async Task GetLastRegistroPrecioTotalAsync()
+    private async Task GetLatestRegistroPrecioTotalAsync()
     {
-        var lastRegistro = await _registroService.GetLastRegistroAsync();
+        var lastRegistro = await _registroService.GetLatestRegistroAsync();
 
-        SteamLast = lastRegistro.Totalsteam.ToString();
-        GamerPayLast = lastRegistro.Totalgamerpay.ToString();
-        CsFloatLast = lastRegistro.Totalcsfloat.ToString();
+        SteamLast = lastRegistro?.TotalSteam;
+        CsFloatLast = lastRegistro?.TotalCsFloat;
+        BuffLast = lastRegistro?.TotalBuff;
     }
 
-    public void Receive(RefreshLastRegistroMessage message) => _ = Task.Run(GetLastRegistroPrecioTotalAsync, _cts.Token);
+    public void Receive(RefreshLastRegistroMessage message) => _ = Task.Run(GetLatestRegistroPrecioTotalAsync, _cts.Token);
 
     private void CargarVista<T>(Func<T> factory) where T : class
     {

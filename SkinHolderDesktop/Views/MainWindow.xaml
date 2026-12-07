@@ -154,24 +154,15 @@
                 <StackPanel Orientation="Horizontal">
                     <StackPanel Margin="0 0 24 0">
                         <TextBlock Text="STEAM" FontSize="10" Foreground="#666666" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding SteamLast}" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" />
-                            <TextBlock Text=" €" FontSize="11" Foreground="#666666" VerticalAlignment="Bottom" Margin="2 0 0 2" />
-                        </StackPanel>
+                        <TextBlock Text="{Binding SteamLast, Converter={StaticResource PriceConverter}}" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" />
                     </StackPanel>
                     <StackPanel Margin="0 0 24 0">
-                        <TextBlock Text="GAMERPAY" FontSize="10" Foreground="#666666" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding GamerPayLast}" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" />
-                            <TextBlock Text=" €" FontSize="11" Foreground="#666666" VerticalAlignment="Bottom" Margin="2 0 0 2" />
-                        </StackPanel>
+                        <TextBlock Text="CSFLOAT" FontSize="10" Foreground="#666666" />
+                        <TextBlock Text="{Binding CsFloatLast, Converter={StaticResource PriceConverter}}" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="CSFLOAT" FontSize="10" Foreground="#666666" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding CsFloatLast}" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" />
-                            <TextBlock Text=" €" FontSize="11" Foreground="#666666" VerticalAlignment="Bottom" Margin="2 0 0 2" />
-                        </StackPanel>
+                        <TextBlock Text="BUFF" FontSize="10" Foreground="#666666" />
+                        <TextBlock Text="{Binding BuffLast, Converter={StaticResource PriceConverter}}" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
@@ -192,9 +183,9 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="GAMERPAY" FontSize="10" Foreground="#666666" />
+                        <TextBlock Text="BUFF" FontSize="10" Foreground="#666666" />
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding GamerPayPing}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding GamerPayPingBrush}" />
+                            <TextBlock Text="{Binding BuffPing}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding BuffPingBrush}" />
                             <TextBlock Text=" ms" FontSize="11" Foreground="#666666" VerticalAlignment="Bottom" Margin="2 0 0 2" />
                         </StackPanel>
                     </StackPanel>
@@ -256,7 +247,6 @@
         </Grid>
 
         <ContentControl x:Name="ContenedorUserControl" Grid.Column="1" Grid.Row="2" Content="{Binding CurrentContent}">
-            <!-- Dynamic content -->
         </ContentControl>
     </Grid>
 </Window>

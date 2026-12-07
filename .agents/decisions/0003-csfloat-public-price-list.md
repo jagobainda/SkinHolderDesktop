@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Superseded by [0004](0004-buff-prices-and-api-contract-v2.md) in what it says
+about GamerPay, zero prices and case-insensitive name lookup.
 
 ## Context
 

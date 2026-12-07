@@ -2,15 +2,13 @@ namespace SkinHolderDesktop.Models;
 
 public class Registro
 {
-    public long Registroid { get; set; } = 0;
+    public long RegistroId { get; set; }
 
-    public DateTime Fechahora { get; set; } = DateTime.MinValue;
+    public DateTimeOffset FechaHora { get; set; }
 
-    public decimal Totalsteam { get; set; } = 0;
+    public decimal? TotalSteam { get; set; }
 
-    public decimal Totalgamerpay { get; set; } = 0;
+    public decimal? TotalCsFloat { get; set; }
 
-    public decimal Totalcsfloat { get; set; } = 0;
-
-    public int Userid { get; set; } = 0;
+    public decimal? TotalBuff { get; set; }
 }

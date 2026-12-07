@@ -24,6 +24,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition/>
                 <RowDefinition/>
+                <RowDefinition/>
             </Grid.RowDefinitions>
 
             <Grid.ColumnDefinitions>
@@ -34,11 +35,21 @@
                 <ColumnDefinition/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5"
+            <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="4"
                Style="{StaticResource TitleTextBlockStyle}"
                FontSize="15"
                Foreground="{Binding NombreForeground}"
                Text="{Binding Nombre}"/>
+
+            <Button Grid.Row="0" Grid.Column="4"
+                Style="{StaticResource ButtonStyleWithBorderRadius}" 
+                Width="40" Height="40" Margin="0"
+                ToolTip="Eliminar item"
+                Command="{Binding DataContext.EliminarUserItemCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" 
+                CommandParameter="{Binding}"
+                IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}">
+                <iconPacks:PackIconLucide Kind="Trash2" Width="22" Height="22" Foreground="#E74C3C" />
+            </Button>
 
             <TextBox Grid.Row="1" Grid.ColumnSpan="2" 
                      Width="85" Height="55" 
@@ -52,6 +63,25 @@
                     <ToolTip Content="Solo números enteros"/>
                 </TextBox.ToolTip>
             </TextBox>
+
+            <TextBox Grid.Row="2" Grid.ColumnSpan="2" 
+                     Width="85" Height="55" 
+                     Margin="5" MaxLength="11" 
+                     HorizontalContentAlignment="Center" 
+                     VerticalContentAlignment="Center" 
+                     Style="{StaticResource LoginTextBoxStyle}" 
+                     behaviors:TextBoxSelectAllBehavior.SelectAllOnFocus="True"
+                     Text="{Binding PrecioMedioCompra, UpdateSourceTrigger=PropertyChanged}">
+                <TextBox.ToolTip>
+                    <ToolTip Content="Precio medio de compra en € (opcional)"/>
+                </TextBox.ToolTip>
+            </TextBox>
+
+            <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3"
+                       Text="PRECIO MEDIO (€)"
+                       FontSize="11"
+                       Foreground="{StaticResource MutedForegroundBrush}"
+                       VerticalAlignment="Center"/>
 
             <Button Grid.Row="1" Grid.Column="2"
                 Style="{StaticResource ButtonStyleWithBorderRadius}" 

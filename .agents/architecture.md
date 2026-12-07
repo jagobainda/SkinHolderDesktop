@@ -31,11 +31,15 @@ root. Paths below are relative to that folder.
 
 - The unkeyed `HttpClient` is the API client: it goes through `AuthHandler`,
   which attaches the bearer token, refreshes once under a lock on `401`, retries,
-  and expires the session if the retry is still rejected.
+  and expires the session if the retry is still rejected. Its inner handler
+  decompresses gzip and Brotli responses.
 - The keyed `auth` client has no handler. Only `LoginService` uses it, for login,
   refresh and logout, so `AuthHandler` never recurses.
-- The keyed `steam`, `extsites` and `csfloat` clients talk to third parties and
-  never carry the API token.
+- The keyed `steam`, `csfloat` and `buff` clients talk to third parties and
+  never carry the API token. Market prices follow
+  [ADR 0002](decisions/0002-steam-market-requests.md),
+  [ADR 0003](decisions/0003-csfloat-public-price-list.md) and
+  [ADR 0004](decisions/0004-buff-prices-and-api-contract-v2.md).
 - Inject keyed clients with `[FromKeyedServices("...")]`. Services derive from
   `BaseService`, which provides JSON helpers and problem-details error mapping.
 
@@ -47,6 +51,8 @@ root. Paths below are relative to that folder.
 - `ISessionStorage` persists the session with DPAPI under
   `%LOCALAPPDATA%\SkinHolder`, outside the Velopack install folder so updates keep it.
   See [ADR 0001](decisions/0001-keep-me-signed-in-with-dpapi.md).
+- `GlobalViewModel.Clear` sends `SessionClearedMessage`. `ItemsService` keeps the
+  item catalog in memory for the session and drops it on that message.
 - Authentication behavior (tokens, rotation, errors) follows the `docs/auth.md` of
   the SkinHolderAPI repository. Check it there before changing `LoginService` or
   `AuthHandler`.

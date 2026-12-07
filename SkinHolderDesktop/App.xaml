@@ -17,6 +17,7 @@
 
             <utils:InverseBooleanConverter x:Key="InverseBoolConverter" />
             <utils:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+            <utils:PriceConverter x:Key="PriceConverter" MissingText="—" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         </ResourceDictionary>
     </Application.Resources>
