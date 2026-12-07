@@ -7,6 +7,4 @@ public class Logger
     public int LogTypeId { get; set; }
 
     public int LogPlaceId { get; set; }
-
-    public int UserId { get; set; }
 }

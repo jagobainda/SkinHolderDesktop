@@ -210,24 +210,24 @@
 
                         <Button Grid.Column="2" 
                                 Style="{StaticResource SortHeaderButtonStyle}"
-                                Command="{Binding SortByGamerPayCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="GAMERPAY" 
-                                           Foreground="{StaticResource GamerPayBrush}" 
-                                           Margin="0,0,5,0"/>
-                                <TextBlock Text="{Binding GamerPaySortIndicator}" 
-                                           Foreground="{StaticResource PrimaryBrush}"/>
-                            </StackPanel>
-                        </Button>
-
-                        <Button Grid.Column="3" 
-                                Style="{StaticResource SortHeaderButtonStyle}"
                                 Command="{Binding SortByCSFloatCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="CSFLOAT" 
                                            Foreground="{StaticResource CSFloatBrushSecondary}" 
                                            Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding CsFloatSortIndicator}" 
+                                           Foreground="{StaticResource PrimaryBrush}"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Column="3" 
+                                Style="{StaticResource SortHeaderButtonStyle}"
+                                Command="{Binding SortByBuffCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="BUFF" 
+                                           Foreground="{StaticResource BuffBrush}" 
+                                           Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding BuffSortIndicator}" 
                                            Foreground="{StaticResource PrimaryBrush}"/>
                             </StackPanel>
                         </Button>
@@ -285,7 +285,7 @@
                                                    Margin="10,0,0,0"/>
 
                                         <TextBlock Grid.Column="1" 
-                                                   Text="{Binding SteamFormatted}" 
+                                                   Text="{Binding TotalSteam, Converter={StaticResource PriceConverter}}" 
                                                    Foreground="{StaticResource SteamBrush}" 
                                                    FontSize="14" 
                                                    FontWeight="SemiBold"
@@ -293,16 +293,16 @@
                                                    VerticalAlignment="Center"/>
 
                                         <TextBlock Grid.Column="2" 
-                                                   Text="{Binding GamerPayFormatted}" 
-                                                   Foreground="{StaticResource GamerPayBrush}" 
+                                                   Text="{Binding TotalCsFloat, Converter={StaticResource PriceConverter}}" 
+                                                   Foreground="{StaticResource CSFloatBrushSecondary}" 
                                                    FontSize="14" 
                                                    FontWeight="SemiBold"
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"/>
 
                                         <TextBlock Grid.Column="3" 
-                                                   Text="{Binding CSFloatFormatted}" 
-                                                   Foreground="{StaticResource CSFloatBrushSecondary}" 
+                                                   Text="{Binding TotalBuff, Converter={StaticResource PriceConverter}}" 
+                                                   Foreground="{StaticResource BuffBrush}" 
                                                    FontSize="14" 
                                                    FontWeight="SemiBold"
                                                    HorizontalAlignment="Center"
@@ -318,7 +318,7 @@
                                                     Height="40" 
                                                     Margin="5,0"
                                                     Command="{Binding DataContext.VerDetallesCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding Registroid}"
+                                                    CommandParameter="{Binding RegistroId}"
                                                     ToolTip="Ver detalles">
                                                 <iconPacks:PackIconLucide Kind="Eye" 
                                                                                 Width="20" 
@@ -331,7 +331,7 @@
                                                     Height="40" 
                                                     Margin="5,0"
                                                     Command="{Binding DataContext.EliminarRegistroCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding Registroid}"
+                                                    CommandParameter="{Binding RegistroId}"
                                                     ToolTip="Eliminar registro">
                                                 <iconPacks:PackIconLucide Kind="Trash2"  
                                                                                 Width="20" 

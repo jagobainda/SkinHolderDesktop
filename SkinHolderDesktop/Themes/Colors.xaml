@@ -4,8 +4,8 @@
     <Color x:Key="PrimaryColor">#B8D600</Color>
 
     <SolidColorBrush x:Key="PrimaryBrush" Color="#B8D600" />
-    <SolidColorBrush x:Key="GamerPayBrush" Color="#019EFF" />
     <SolidColorBrush x:Key="SteamBrush" Color="#59BF40" />
+    <SolidColorBrush x:Key="BuffBrush" Color="#9B7BF0" />
     <SolidColorBrush x:Key="CSFloatBrush" Color="#4A4A4A" />
     <SolidColorBrush x:Key="CSFloatBrushSecondary" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="#252525" />

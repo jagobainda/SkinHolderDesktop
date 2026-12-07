@@ -1,5 +1,6 @@
 using SkinHolderDesktop.Enums;
 using SkinHolderDesktop.Models;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -7,9 +8,10 @@ namespace SkinHolderDesktop.Services;
 
 public interface IRegistroService
 {
-    public Task<Registro> GetLastRegistroAsync();
+    public Task<Registro?> GetLatestRegistroAsync();
     public Task<List<Registro>> GetRegistrosAsync();
-    public Task<long> CreateRegistroAsync(Registro registroDto, CancellationToken cancellationToken = default);
+    public Task<Registro?> CreateRegistroAsync(IReadOnlyList<NuevoRegistroPrecio> precios, CancellationToken cancellationToken = default);
+    public Task<List<RegistroPrecio>> GetRegistroPreciosAsync(long registroId);
     public Task<bool> DeleteRegistroAsync(long registroId);
 }
 
@@ -17,33 +19,33 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
 {
     private readonly ILoggerService _loggerService = loggerService;
 
-    public async Task<Registro> GetLastRegistroAsync()
+    public async Task<Registro?> GetLatestRegistroAsync()
     {
         try
         {
-            var response = await HttpClient.GetAsync("/Registros/GetLastRegistro");
+            var response = await HttpClient.GetAsync("/Registros/last");
+
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
 
             response.EnsureSuccessStatusCode();
 
             var contentStream = await response.Content.ReadAsStreamAsync();
-            var registro = await JsonSerializer.DeserializeAsync<Registro>(contentStream, JsonOptions);
-
-            return registro!;
+            return await JsonSerializer.DeserializeAsync<Registro>(contentStream, JsonOptions);
         }
         catch (HttpRequestException ex)
         {
             await _loggerService.SendLog($"Error de conexión obteniendo último registro: {ex.Message}", ELogType.Error);
-            return new Registro();
+            return null;
         }
         catch (JsonException ex)
         {
             await _loggerService.SendLog($"Error parseando último registro: {ex.Message}", ELogType.Error);
-            return new Registro();
+            return null;
         }
         catch (Exception ex)
         {
             await _loggerService.SendLog($"Error inesperado obteniendo último registro: {ex.Message}", ELogType.Error);
-            return new Registro();
+            return null;
         }
     }
 
@@ -77,23 +79,22 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
         }
     }
 
-    public async Task<long> CreateRegistroAsync(Registro registro, CancellationToken cancellationToken = default)
+    public async Task<Registro?> CreateRegistroAsync(IReadOnlyList<NuevoRegistroPrecio> precios, CancellationToken cancellationToken = default)
     {
         try
         {
-            var content = CreateJsonContent(registro);
+            var content = CreateJsonContent(new { precios });
 
             var response = await HttpClient.PostAsync("/Registros", content, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
                 await _loggerService.SendLog($"No se pudo crear el registro. Código: {(int)response.StatusCode}", ELogType.Warning);
-                return 0;
+                return null;
             }
 
-            var registroIdString = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            return long.TryParse(registroIdString, out var registroId) ? registroId : 0;
+            var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            return await JsonSerializer.DeserializeAsync<Registro>(contentStream, JsonOptions, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -102,12 +103,42 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
         catch (HttpRequestException ex)
         {
             await _loggerService.SendLog($"Error de conexión creando registro: {ex.Message}", ELogType.Error);
-            return 0;
+            return null;
         }
         catch (Exception ex)
         {
             await _loggerService.SendLog($"Error inesperado creando registro: {ex.Message}", ELogType.Error);
-            return 0;
+            return null;
+        }
+    }
+
+    public async Task<List<RegistroPrecio>> GetRegistroPreciosAsync(long registroId)
+    {
+        try
+        {
+            var response = await HttpClient.GetAsync($"/Registros/{registroId}/precios");
+
+            response.EnsureSuccessStatusCode();
+
+            var contentStream = await response.Content.ReadAsStreamAsync();
+            var precios = await JsonSerializer.DeserializeAsync<List<RegistroPrecio>>(contentStream, JsonOptions);
+
+            return precios ?? [];
+        }
+        catch (HttpRequestException ex)
+        {
+            await _loggerService.SendLog($"Error de conexión obteniendo precios del registro {registroId}: {ex.Message}", ELogType.Error);
+            return [];
+        }
+        catch (JsonException ex)
+        {
+            await _loggerService.SendLog($"Error parseando precios del registro {registroId}: {ex.Message}", ELogType.Error);
+            return [];
+        }
+        catch (Exception ex)
+        {
+            await _loggerService.SendLog($"Error inesperado obteniendo precios del registro {registroId}: {ex.Message}", ELogType.Error);
+            return [];
         }
     }
 
@@ -115,7 +146,7 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
     {
         try
         {
-            var response = await HttpClient.DeleteAsync($"/Registros?registroId={registroId}");
+            var response = await HttpClient.DeleteAsync($"/Registros/{registroId}");
 
             if (!response.IsSuccessStatusCode)
             {

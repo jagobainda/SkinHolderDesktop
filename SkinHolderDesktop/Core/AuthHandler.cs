@@ -27,7 +27,8 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
         string? newToken;
         try
         {
-            newToken = await TryRefreshAsync(tokenUsed, cancellationToken);
+            newToken = await TryRefreshAsync(tokenUsed, cancellationToken).WaitAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
         }
         catch
         {
@@ -43,8 +44,16 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
         using var retryRequest = await CloneRequestAsync(request, newToken, cancellationToken);
         var retryResponse = await base.SendAsync(retryRequest, cancellationToken);
 
-        if (retryResponse.StatusCode == HttpStatusCode.Unauthorized)
-            await ExpireSessionAsync(newToken);
+        try
+        {
+            if (retryResponse.StatusCode == HttpStatusCode.Unauthorized)
+                await ExpireSessionAsync(newToken, cancellationToken);
+        }
+        catch
+        {
+            retryResponse.Dispose();
+            throw;
+        }
 
         return retryResponse;
     }
@@ -65,7 +74,7 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
             if (outcome == RefreshOutcome.Success)
                 return authSession.Token;
 
-            if (outcome == RefreshOutcome.Unauthorized)
+            if (outcome == RefreshOutcome.Unauthorized && string.Equals(authSession.Token, failedToken, StringComparison.Ordinal))
                 ExpireSessionCore();
 
             return null;
@@ -76,9 +85,9 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
         }
     }
 
-    private async Task ExpireSessionAsync(string failedToken)
+    private async Task ExpireSessionAsync(string failedToken, CancellationToken cancellationToken)
     {
-        await _refreshLock.WaitAsync();
+        await _refreshLock.WaitAsync(cancellationToken);
         try
         {
             if (authSession.IsAuthenticated && string.Equals(authSession.Token, failedToken, StringComparison.Ordinal))

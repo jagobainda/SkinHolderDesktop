@@ -1,7 +1,7 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DataTemplate x:Key="ItemNombreTemplate">
-        <TextBlock Text="{Binding Nombre}" />
+        <TextBlock Text="{Binding MarketHashName}" />
     </DataTemplate>
 
     <Style x:Key="ListBoxItemTransparentStyle" TargetType="ListBoxItem">

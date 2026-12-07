@@ -38,7 +38,6 @@ public static class DependencyInjection
         services.AddSingleton<ISteamRequestService, SteamRequestService>();
         services.AddSingleton<IExtSitesRequestService, ExtSitesRequestService>();
         services.AddSingleton<IRegistroService, RegistroService>();
-        services.AddSingleton<IItemPrecioService, ItemPrecioService>();
         services.AddSingleton<IItemsService, ItemsService>();
         services.AddSingleton<IUserItemService, UserItemService>();
         services.AddSingleton<IUserSettingsService, UserSettingsService>();
@@ -66,7 +65,8 @@ public static class DependencyInjection
 
         services.AddSingleton(new JsonSerializerOptions
         {
-            PropertyNameCaseInsensitive = true
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
 
         var apiBaseAddress = new Uri("https://shapi.jagoba.dev");
@@ -82,15 +82,17 @@ public static class DependencyInjection
         services.AddSingleton(provider =>
         {
             var authHandler = provider.GetRequiredService<AuthHandler>();
-            authHandler.InnerHandler = new HttpClientHandler();
+            authHandler.InnerHandler = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
 
             return new HttpClient(authHandler) { BaseAddress = apiBaseAddress };
         });
 
         services.AddKeyedSingleton("steam", (_, _) => new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
-        services.AddKeyedSingleton("extsites", (_, _) => new HttpClient());
-        services.AddKeyedSingleton("csfloat", (_, _) => new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30) });
+        services.AddKeyedSingleton("csfloat", (_, _) => CreateMarketClient());
+        services.AddKeyedSingleton("buff", (_, _) => CreateMarketClient());
 
         return services.BuildServiceProvider();
     }
+
+    private static HttpClient CreateMarketClient() => new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30) };
 }

@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Messaging;
 using SkinHolderDesktop.Core;
 using SkinHolderDesktop.Models.Auth;
 
 namespace SkinHolderDesktop.ViewModels;
 
-public partial class GlobalViewModel : ObservableObject, IAuthSession
+public partial class GlobalViewModel(IMessenger messenger) : ObservableObject, IAuthSession
 {
     [ObservableProperty]
     public partial string? CurrentUsername { get; set; }
@@ -42,5 +43,6 @@ public partial class GlobalViewModel : ObservableObject, IAuthSession
         CurrentUsername = null;
         UserId = 0;
         IsAuthenticated = false;
+        messenger.Send(new SessionClearedMessage());
     }
 }

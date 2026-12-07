@@ -1,5 +1,6 @@
 using SkinHolderDesktop.Enums;
 using SkinHolderDesktop.Models;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -8,8 +9,9 @@ namespace SkinHolderDesktop.Services;
 public interface IUserItemService
 {
     public Task<List<UserItem>> GetUserItemsAsync(CancellationToken cancellationToken = default);
-    public Task<bool> AddUserItemAsync(UserItem userItem);
-    public Task<bool> UpdateUserItemAsync(UserItem userItem, int cantidad);
+    public Task<(bool Success, bool NotFound, string? ErrorMessage)> AddUserItemAsync(int itemId, int cantidad, decimal? precioMedioCompra);
+    public Task<(bool Success, bool NotFound, string? ErrorMessage)> UpdateUserItemAsync(long userItemId, int cantidad, decimal? precioMedioCompra);
+    public Task<(bool Success, bool NotFound, string? ErrorMessage)> DeleteUserItemAsync(long userItemId);
 }
 
 public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOptions, ILoggerService loggerService) : BaseService(httpClient, jsonOptions), IUserItemService
@@ -26,7 +28,7 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
             var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
             var userItems = await JsonSerializer.DeserializeAsync<List<UserItem>>(contentStream, JsonOptions, cancellationToken);
 
-            return userItems!;
+            return userItems ?? [];
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -49,56 +51,42 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
         }
     }
 
-    public async Task<bool> AddUserItemAsync(UserItem userItem)
+    public Task<(bool Success, bool NotFound, string? ErrorMessage)> AddUserItemAsync(int itemId, int cantidad, decimal? precioMedioCompra) =>
+        SendAsync(() => HttpClient.PostAsync("/UserItems", CreateJsonContent(new { itemId, cantidad, precioMedioCompra })), "agregar", "Error al agregar el item.");
+
+    public Task<(bool Success, bool NotFound, string? ErrorMessage)> UpdateUserItemAsync(long userItemId, int cantidad, decimal? precioMedioCompra) =>
+        SendAsync(() => HttpClient.PutAsync($"/UserItems/{userItemId}", CreateJsonContent(new { cantidad, precioMedioCompra })), "actualizar", "Error al actualizar el item.");
+
+    public Task<(bool Success, bool NotFound, string? ErrorMessage)> DeleteUserItemAsync(long userItemId) =>
+        SendAsync(() => HttpClient.DeleteAsync($"/UserItems/{userItemId}"), "borrar", "Error al borrar el item.");
+
+    private async Task<(bool Success, bool NotFound, string? ErrorMessage)> SendAsync(Func<Task<HttpResponseMessage>> send, string action, string fallbackMessage)
     {
         try
         {
-            var content = CreateJsonContent(userItem);
+            using var response = await send();
 
-            var response = await HttpClient.PostAsync("/UserItems", content);
+            if (response.IsSuccessStatusCode) return (true, false, null);
 
-            return response.IsSuccessStatusCode;
-        }
-        catch (HttpRequestException ex)
-        {
-            await _loggerService.SendLog($"Error de conexión al agregar el item del usuario: {ex.Message}", ELogType.Error);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            await _loggerService.SendLog($"Error al agregar el item del usuario: {ex.Message}", ELogType.Error);
-            return false;
-        }
-    }
-
-    public async Task<bool> UpdateUserItemAsync(UserItem userItem, int cantidad)
-    {
-        try
-        {
-            var updatedUserItem = new UserItem
+            var message = response.StatusCode switch
             {
-                Useritemid = userItem.Useritemid,
-                Itemid = userItem.Itemid,
-                Userid = userItem.Userid,
-                Cantidad = cantidad,
-                ItemName = userItem.ItemName
+                HttpStatusCode.Conflict => "Ya tienes ese item.",
+                HttpStatusCode.NotFound => "Ese item ya no está en tu inventario.",
+                _ => (await ReadProblemErrorAsync(response, fallbackMessage)).Message
             };
 
-            var content = CreateJsonContent(updatedUserItem);
-
-            var response = await HttpClient.PutAsync($"/UserItems", content);
-
-            return response.IsSuccessStatusCode;
+            await _loggerService.SendLog($"No se pudo {action} el item del usuario. Código: {(int)response.StatusCode}", ELogType.Warning);
+            return (false, response.StatusCode == HttpStatusCode.NotFound, message);
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al actualizar el item del usuario: {ex.Message}", ELogType.Error);
-            return false;
+            await _loggerService.SendLog($"Error de conexión al {action} el item del usuario: {ex.Message}", ELogType.Error);
+            return (false, false, fallbackMessage);
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error al actualizar el item del usuario: {ex.Message}", ELogType.Error);
-            return false;
+            await _loggerService.SendLog($"Error al {action} el item del usuario: {ex.Message}", ELogType.Error);
+            return (false, false, fallbackMessage);
         }
     }
 }

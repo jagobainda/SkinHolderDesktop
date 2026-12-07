@@ -2,6 +2,8 @@ using SkinHolderDesktop.Models.Auth;
 
 namespace SkinHolderDesktop.Core;
 
+public class SessionClearedMessage { }
+
 public interface IAuthSession
 {
     public string? Token { get; set; }

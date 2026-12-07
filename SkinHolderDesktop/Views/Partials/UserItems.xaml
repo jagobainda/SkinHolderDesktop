@@ -162,7 +162,7 @@
         <StackPanel Grid.Column="1" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal" Margin="15 30 30 30">
 
             <TextBox 
-                Width="150" Height="55" 
+                Width="85" Height="55" 
                 Margin="5" MaxLength="9" 
                 HorizontalContentAlignment="Center" 
                 VerticalContentAlignment="Center" 
@@ -170,13 +170,26 @@
                 Style="{StaticResource LoginTextBoxStyle}"
                 Text="{Binding NewItemNum}">
                 <TextBox.ToolTip>
-                    <ToolTip Content="Solo números enteros"/>
+                    <ToolTip Content="Cantidad: solo números enteros"/>
+                </TextBox.ToolTip>
+            </TextBox>
+
+            <TextBox 
+                Width="110" Height="55" 
+                Margin="5" MaxLength="11" 
+                HorizontalContentAlignment="Center" 
+                VerticalContentAlignment="Center" 
+                behaviors:TextBoxSelectAllBehavior.SelectAllOnFocus="True"
+                Style="{StaticResource LoginTextBoxStyle}"
+                Text="{Binding NewPrecioMedioCompra}">
+                <TextBox.ToolTip>
+                    <ToolTip Content="Precio medio de compra en € (opcional)"/>
                 </TextBox.ToolTip>
             </TextBox>
 
             <Button Style="{StaticResource PrimaryButtonStyle}" 
                     Margin="5"
-                    Width="200"
+                    Width="150"
                     Command="{Binding AddItemCommand}">
                 <StackPanel Style="{StaticResource PrimaryButtonContentStyle}">
                     <iconPacks:PackIconLucide Kind="Plus" Width="18" Height="18" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" Margin="0 0 10 0" />

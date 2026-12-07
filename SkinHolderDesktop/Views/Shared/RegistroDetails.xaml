@@ -165,7 +165,7 @@
                        Foreground="{StaticResource SteamBrush}" 
                        FontSize="11"
                        HorizontalAlignment="Center"/>
-                        <TextBlock Text="{Binding TotalSteamFormatted}" 
+                        <TextBlock Text="{Binding Registro.TotalSteam, Converter={StaticResource PriceConverter}}" 
                        Foreground="{StaticResource SteamBrush}" 
                        FontSize="18" 
                        FontWeight="Bold"
@@ -177,18 +177,18 @@
                 <Border Grid.Column="2"
                     Background="#252525"
                     CornerRadius="8"
-                    BorderBrush="{StaticResource GamerPayBrush}"
+                    BorderBrush="#666666"
                     BorderThickness="0,2,0,0"
                     Padding="15,10"
                     Margin="6,0">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="TOTAL GAMERPAY" 
+                        <TextBlock Text="TOTAL CSFLOAT" 
                        FontWeight="SemiBold" 
-                       Foreground="{StaticResource GamerPayBrush}" 
+                       Foreground="#AAAAAA" 
                        FontSize="11"
                        HorizontalAlignment="Center"/>
-                        <TextBlock Text="{Binding TotalGamerPayFormatted}" 
-                       Foreground="{StaticResource GamerPayBrush}" 
+                        <TextBlock Text="{Binding Registro.TotalCsFloat, Converter={StaticResource PriceConverter}}" 
+                       Foreground="WhiteSmoke" 
                        FontSize="18" 
                        FontWeight="Bold"
                        HorizontalAlignment="Center"
@@ -199,18 +199,18 @@
                 <Border Grid.Column="3"
                     Background="#252525"
                     CornerRadius="8"
-                    BorderBrush="#666666"
+                    BorderBrush="{StaticResource BuffBrush}"
                     BorderThickness="0,2,0,0"
                     Padding="15,10"
                     Margin="6,0,0,0">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="TOTAL CSFLOAT" 
+                        <TextBlock Text="TOTAL BUFF" 
                        FontWeight="SemiBold" 
-                       Foreground="#AAAAAA" 
+                       Foreground="{StaticResource BuffBrush}" 
                        FontSize="11"
                        HorizontalAlignment="Center"/>
-                        <TextBlock Text="{Binding TotalCSFloatFormatted}" 
-                       Foreground="WhiteSmoke" 
+                        <TextBlock Text="{Binding Registro.TotalBuff, Converter={StaticResource PriceConverter}}" 
+                       Foreground="{StaticResource BuffBrush}" 
                        FontSize="18" 
                        FontWeight="Bold"
                        HorizontalAlignment="Center"
@@ -243,6 +243,7 @@
                                 <ColumnDefinition Width="130"/>
                                 <ColumnDefinition Width="130"/>
                                 <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="130"/>
                             </Grid.ColumnDefinitions>
 
                             <Button Grid.Column="0" 
@@ -266,7 +267,15 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Grid.Column="2" 
+                            <TextBlock Grid.Column="2" 
+                                       Text="P. MEDIO" 
+                                       Foreground="Gray"
+                                       FontWeight="Bold"
+                                       FontSize="13"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+
+                            <Button Grid.Column="3" 
                                     Style="{StaticResource SortHeaderButtonStyle}"
                                     Command="{Binding SortBySteamCommand}">
                                 <StackPanel Orientation="Horizontal">
@@ -274,18 +283,6 @@
                                                Foreground="{StaticResource SteamBrush}" 
                                                Margin="0,0,5,0"/>
                                     <TextBlock Text="{Binding SteamSortIndicator}" 
-                                               Foreground="{StaticResource PrimaryBrush}"/>
-                                </StackPanel>
-                            </Button>
-
-                            <Button Grid.Column="3" 
-                                    Style="{StaticResource SortHeaderButtonStyle}"
-                                    Command="{Binding SortByGamerPayCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="GAMERPAY" 
-                                               Foreground="{StaticResource GamerPayBrush}" 
-                                               Margin="0,0,5,0"/>
-                                    <TextBlock Text="{Binding GamerPaySortIndicator}" 
                                                Foreground="{StaticResource PrimaryBrush}"/>
                                 </StackPanel>
                             </Button>
@@ -298,6 +295,18 @@
                                                Foreground="{StaticResource CSFloatBrushSecondary}" 
                                                Margin="0,0,5,0"/>
                                     <TextBlock Text="{Binding CsFloatSortIndicator}" 
+                                               Foreground="{StaticResource PrimaryBrush}"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="5" 
+                                    Style="{StaticResource SortHeaderButtonStyle}"
+                                    Command="{Binding SortByBuffCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="BUFF" 
+                                               Foreground="{StaticResource BuffBrush}" 
+                                               Margin="0,0,5,0"/>
+                                    <TextBlock Text="{Binding BuffSortIndicator}" 
                                                Foreground="{StaticResource PrimaryBrush}"/>
                                 </StackPanel>
                             </Button>
@@ -335,6 +344,7 @@
                                                 <ColumnDefinition Width="130"/>
                                                 <ColumnDefinition Width="130"/>
                                                 <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="130"/>
                                             </Grid.ColumnDefinitions>
 
                                             <TextBlock Grid.Column="0" 
@@ -354,28 +364,35 @@
                                                        VerticalAlignment="Center"/>
 
                                             <TextBlock Grid.Column="2" 
-                                                       Text="{Binding PrecioSteamFormatted}" 
+                                                       Text="{Binding PrecioMedioCompra, Converter={StaticResource PriceConverter}}" 
+                                                       Foreground="WhiteSmoke" 
+                                                       FontSize="13" 
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="3" 
+                                                       Text="{Binding PrecioSteam, Converter={StaticResource PriceConverter}}" 
                                                        Foreground="{StaticResource SteamBrush}" 
                                                        FontSize="13" 
                                                        HorizontalAlignment="Center"
                                                        VerticalAlignment="Center"
-                                                       ToolTip="{Binding TotalSteamFormatted}"/>
-
-                                            <TextBlock Grid.Column="3" 
-                                                       Text="{Binding PrecioGamerPayFormatted}" 
-                                                       Foreground="{StaticResource GamerPayBrush}" 
-                                                       FontSize="13" 
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       ToolTip="{Binding TotalGamerPayFormatted}"/>
+                                                       ToolTip="{Binding TotalSteam, Converter={StaticResource PriceConverter}}"/>
 
                                             <TextBlock Grid.Column="4" 
-                                                       Text="{Binding PrecioCSFloatFormatted}" 
+                                                       Text="{Binding PrecioCSFloat, Converter={StaticResource PriceConverter}}" 
                                                        Foreground="{StaticResource CSFloatBrushSecondary}" 
                                                        FontSize="13" 
                                                        HorizontalAlignment="Center"
                                                        VerticalAlignment="Center"
-                                                       ToolTip="{Binding TotalCSFloatFormatted}"/>
+                                                       ToolTip="{Binding TotalCSFloat, Converter={StaticResource PriceConverter}}"/>
+
+                                            <TextBlock Grid.Column="5" 
+                                                       Text="{Binding PrecioBuff, Converter={StaticResource PriceConverter}}" 
+                                                       Foreground="{StaticResource BuffBrush}" 
+                                                       FontSize="13" 
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       ToolTip="{Binding TotalBuff, Converter={StaticResource PriceConverter}}"/>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

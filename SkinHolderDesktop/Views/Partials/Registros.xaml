@@ -56,7 +56,7 @@
                 <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
                     <Run Text="TOTAL STEAM: " />
-                    <Run Text="{Binding TotalSteam, StringFormat={}{0:F2} €}" Foreground="{StaticResource PrimaryBrush}" />
+                    <Run Text="{Binding TotalSteam, Converter={StaticResource PriceConverter}, Mode=OneWay}" Foreground="{StaticResource PrimaryBrush}" />
                 </TextBlock>
 
                 <ProgressBar Grid.Row="2" Grid.ColumnSpan="3" 
@@ -85,21 +85,21 @@
                 <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" 
                            Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
-                    <Run Text="{Binding ProgresoGamerPay}" />
+                    <Run Text="{Binding ProgresoCSFloat}" />
                     <Run Text=" / " />
                     <Run Text="{Binding TotalItems}" />
                 </TextBlock>
 
                 <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
-                    <Run Text="TOTAL GAMERPAY: " />
-                    <Run Text="{Binding TotalGamerPay, StringFormat={}{0:F2} €}" Foreground="{StaticResource PrimaryBrush}" />
+                    <Run Text="TOTAL CSFLOAT: " />
+                    <Run Text="{Binding TotalCSFloat, Converter={StaticResource PriceConverter}, Mode=OneWay}" Foreground="{StaticResource PrimaryBrush}" />
                 </TextBlock>
 
                 <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
                     <Button Style="{StaticResource ButtonStyleWithBorderRadius}" Width="70" Height="50" 
-                            IsEnabled="{Binding DetallesGamerPayEnabled}" 
+                            IsEnabled="{Binding DetallesCSFloatEnabled}" 
                             Command="{Binding MostrarDetallesCommand}">
                         <iconPacks:PackIconLucide Kind="Eye" Width="30" Height="30" Foreground="{StaticResource PrimaryBrush}" />
                     </Button>
@@ -107,9 +107,9 @@
                 
                 <ProgressBar Grid.Row="2" Grid.ColumnSpan="3" 
                              Style="{StaticResource ProgressBarRegistros}" 
-                             Foreground="{StaticResource GamerPayBrush}" 
+                             Foreground="{StaticResource CSFloatBrush}" 
                              Minimum="0" Maximum="{Binding TotalItems}" 
-                             Value="{Binding ProgresoGamerPay}" />
+                             Value="{Binding ProgresoCSFloat}" />
             </Grid>
         </Border>
 
@@ -131,7 +131,7 @@
                 <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
                            Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
-                    <Run Text="{Binding ProgresoCSFloat}" />
+                    <Run Text="{Binding ProgresoBuff}" />
                     <Run Text=" / " />
                     <Run Text="{Binding TotalItems}" />
                 </TextBlock>
@@ -139,7 +139,7 @@
                 <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
                     <Button Style="{StaticResource ButtonStyleWithBorderRadius}" Width="70" Height="50" 
-                            IsEnabled="{Binding DetallesCSFloatEnabled}" 
+                            IsEnabled="{Binding DetallesBuffEnabled}" 
                             Command="{Binding MostrarDetallesCommand}">
                         <iconPacks:PackIconLucide Kind="Eye" Width="30" Height="30" Foreground="{StaticResource PrimaryBrush}" />
                     </Button>
@@ -148,15 +148,15 @@
                 <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" 
                            Style="{StaticResource TitleTextBlockStyle}" 
                            Foreground="WhiteSmoke" FontSize="20">
-                    <Run Text="TOTAL CSFLOAT: " />
-                    <Run Text="{Binding TotalCSFloat, StringFormat={}{0:F2} €}" Foreground="{StaticResource PrimaryBrush}" />
+                    <Run Text="TOTAL BUFF: " />
+                    <Run Text="{Binding TotalBuff, Converter={StaticResource PriceConverter}, Mode=OneWay}" Foreground="{StaticResource PrimaryBrush}" />
                 </TextBlock>
 
                 <ProgressBar Grid.Row="2" Grid.ColumnSpan="3" 
                              Style="{StaticResource ProgressBarRegistros}" 
-                             Foreground="{StaticResource CSFloatBrush}" 
+                             Foreground="{StaticResource BuffBrush}" 
                              Minimum="0" Maximum="{Binding TotalItems}" 
-                             Value="{Binding ProgresoCSFloat}" />
+                             Value="{Binding ProgresoBuff}" />
             </Grid>
         </Border>
 
