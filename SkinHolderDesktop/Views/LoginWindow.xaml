@@ -14,7 +14,7 @@
         ResizeMode="CanMinimize"
         WindowStyle="None"
         WindowStartupLocation="CenterScreen"
-        Background="#4A4A4A"
+        Background="{StaticResource WindowBackgroundBrush}"
         BorderBrush="{DynamicResource PrimaryBrush}"
         BorderThickness="1"
         Icon="https://cdn.jagoba.dev/imgs/logo.ico">
@@ -33,54 +33,14 @@
         <Grid Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Background="Transparent">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14 0 0 0">
                 <Image x:Name="TitleBarIcon" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="SkinHolder" FontSize="12" FontWeight="SemiBold" Foreground="#888888" VerticalAlignment="Center" Margin="8 0 0 0" />
+                <TextBlock Text="SkinHolder" Style="{StaticResource TitleBarTextStyle}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
-                <Button Click="BtnMinimize_Click" Width="46" Focusable="False" IsTabStop="False" ToolTip="Minimizar">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Setter Property="BorderThickness" Value="0" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bg" Property="Background" Value="#33FFFFFF" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                    <iconPacks:PackIconLucide Kind="Minus" Width="14" Height="14" Foreground="#AAAAAA" />
+                <Button Click="BtnMinimize_Click" Style="{StaticResource TitleBarButtonStyle}" ToolTip="Minimizar">
+                    <iconPacks:PackIconLucide Kind="Minus" Width="14" Height="14" />
                 </Button>
-                <Button Click="BtnClose_Click" Width="46" Focusable="False" IsTabStop="False" ToolTip="Cerrar">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Setter Property="BorderThickness" Value="0" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bg" Property="Background" Value="#CC3333" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                    <iconPacks:PackIconLucide Kind="X" Width="14" Height="14" Foreground="#AAAAAA" />
+                <Button Click="BtnClose_Click" Style="{StaticResource TitleBarCloseButtonStyle}" ToolTip="Cerrar">
+                    <iconPacks:PackIconLucide Kind="X" Width="14" Height="14" />
                 </Button>
             </StackPanel>
         </Grid>
@@ -104,7 +64,7 @@
                 <StackPanel Grid.Row="0" Margin="28 20 28 0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Margin="4 0 0 8">
                         <iconPacks:PackIconLucide Kind="User" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text="USUARIO" FontSize="11" FontWeight="SemiBold" Foreground="#999999" VerticalAlignment="Center" Margin="6 0 0 0" />
+                        <TextBlock Text="USUARIO" Style="{StaticResource SectionHeaderTextStyle}" FontSize="11" Margin="6 0 0 0" />
                     </StackPanel>
                     <TextBox
                         Style="{StaticResource LoginTextBoxStyle}"
@@ -115,7 +75,7 @@
                 <StackPanel Grid.Row="1" Margin="28 12 28 0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Margin="4 0 0 8">
                         <iconPacks:PackIconLucide Kind="Lock" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text="CONTRASEÑA" FontSize="11" FontWeight="SemiBold" Foreground="#999999" VerticalAlignment="Center" Margin="6 0 0 0" />
+                        <TextBlock Text="CONTRASEÑA" Style="{StaticResource SectionHeaderTextStyle}" FontSize="11" Margin="6 0 0 0" />
                     </StackPanel>
                     <PasswordBox
                         x:Name="PasswordBox" Style="{StaticResource LoginPasswordBoxStyle}"
@@ -125,19 +85,19 @@
                         Content="Mantener sesión iniciada"
                         IsChecked="{Binding MantenerSesionIniciada}"
                         Margin="4 10 0 0"
-                        Foreground="#CCCCCC"
+                        Foreground="{StaticResource ForegroundBrush}"
                         FontSize="12"
                         VerticalContentAlignment="Center"
                         Cursor="Hand" />
                 </StackPanel>
 
-                <TextBlock Grid.Row="2" Text="{Binding ErrorText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="28 8 28 0" Foreground="#FF6B6B" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" />
+                <TextBlock Grid.Row="2" Text="{Binding ErrorText}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="28 8 28 0" Foreground="{StaticResource DangerBrush}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" />
 
                 <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Button Command="{Binding IniciarSesionCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="20 0">
                         <StackPanel Style="{StaticResource PrimaryButtonContentStyle}">
                             <iconPacks:PackIconLucide Kind="LogIn" Width="18" Height="18" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" Margin="0 0 10 0" />
-                            <TextBlock Text="INICIAR SESIÓN" FontSize="14" FontWeight="SemiBold" Foreground="#E0E0E0" VerticalAlignment="Center" />
+                            <TextBlock Text="INICIAR SESIÓN" Style="{StaticResource ButtonTextStyle}" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ButtonStyleWithBorderRadius}" Command="{Binding RegistrarCommand}" Width="60" Margin="0 0 20 0">

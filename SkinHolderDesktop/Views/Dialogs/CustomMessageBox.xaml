@@ -14,91 +14,6 @@
         BorderBrush="{StaticResource PrimaryBrush}"
         BorderThickness="1">
 
-    <Window.Resources>
-        <Style x:Key="TitleBarButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Width" Value="50" />
-            <Setter Property="Height" Value="50" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#33FFFFFF" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="CloseButtonStyle" TargetType="Button" BasedOn="{StaticResource TitleBarButtonStyle}">
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#E81123" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="AccentButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
-            <Setter Property="Foreground" Value="#1C1C1C" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True" CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#CBD600" />
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#7A9000" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource DividerBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True" CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#444444" />
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#1A1A1A" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-    </Window.Resources>
-
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="50" />
@@ -118,22 +33,20 @@
                                            Foreground="{StaticResource PrimaryBrush}"
                                            VerticalAlignment="Center" />
                 <TextBlock x:Name="TitleText"
-                           Foreground="#FFFFFF"
-                           VerticalAlignment="Center"
-                           Margin="8,0,0,0"
-                           FontSize="13"
-                           FontWeight="SemiBold" />
+                           Style="{StaticResource SectionHeaderTextStyle}"
+                           Foreground="{StaticResource ForegroundBrush}" />
             </StackPanel>
             <Button Click="CloseButton_Click"
                     HorizontalAlignment="Right"
-                    Style="{StaticResource CloseButtonStyle}">
-                <iconPacks:PackIconMaterial Kind="WindowClose" Width="12" Height="12" />
+                    Style="{StaticResource TitleBarCloseButtonStyle}"
+                    ToolTip="Cerrar">
+                <iconPacks:PackIconLucide Kind="X" Width="14" Height="14" />
             </Button>
         </Grid>
 
         <TextBlock x:Name="DescriptionText"
                    Grid.Row="1"
-                   Foreground="#CCCCCC"
+                   Foreground="{StaticResource ForegroundBrush}"
                    FontSize="13"
                    TextWrapping="Wrap"
                    VerticalAlignment="Center"
@@ -145,7 +58,7 @@
                         HorizontalAlignment="Right">
                 <Button Content="OK"
                         Width="100"
-                        Style="{StaticResource AccentButtonStyle}"
+                        Style="{StaticResource CompactPrimaryButtonStyle}"
                         Click="OkButton_Click" />
             </StackPanel>
             <StackPanel x:Name="YesNoPanel"
@@ -155,7 +68,7 @@
                 <Button Content="Sí"
                         Width="90"
                         Margin="0,0,8,0"
-                        Style="{StaticResource AccentButtonStyle}"
+                        Style="{StaticResource CompactPrimaryButtonStyle}"
                         Click="YesButton_Click" />
                 <Button Content="No"
                         Width="90"

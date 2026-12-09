@@ -13,4 +13,18 @@
     <SolidColorBrush x:Key="DividerBrush" Color="#333333" />
     <SolidColorBrush x:Key="MutedForegroundBrush" Color="#888888" />
 
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#4A4A4A" />
+    <SolidColorBrush x:Key="RaisedSurfaceBrush" Color="#383838" />
+    <SolidColorBrush x:Key="SideBarBrush" Color="#555555" />
+    <SolidColorBrush x:Key="CardBrush" Color="#2C2C2C" />
+    <SolidColorBrush x:Key="ControlBackgroundBrush" Color="#222222" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#3A3A3A" />
+    <SolidColorBrush x:Key="ForegroundBrush" Color="#DDDDDD" />
+    <SolidColorBrush x:Key="SectionHeaderBrush" Color="#999999" />
+    <SolidColorBrush x:Key="SubtleForegroundBrush" Color="#666666" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF4444" />
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#2A2A2A" />
+    <SolidColorBrush x:Key="HoverOverlayBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="SkeletonBrush" Color="#3A3A3A" />
+
 </ResourceDictionary>
