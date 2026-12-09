@@ -34,10 +34,10 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
     {
         get
         {
-            var searchText = SearchText.Trim();
-            if (searchText.Length == 0) return UserItems;
+            var terms = ItemSearch.Terms(SearchText);
+            if (terms.Length == 0) return UserItems;
 
-            return UserItems.Where(ui => ui.Nombre?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true);
+            return UserItems.Where(ui => ItemSearch.Matches(ui.Nombre, terms));
         }
     }
 
@@ -110,11 +110,11 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
 
         var items = _items;
         var ownedItemIds = _rawUserItems.Select(ui => ui.ItemId).ToHashSet();
-        var searchText = SearchText.Trim();
+        var terms = ItemSearch.Terms(SearchText);
 
         try
         {
-            var filteredItems = await Task.Run(() => FilterItems(items, ownedItemIds, searchText, filterToken), filterToken);
+            var filteredItems = await Task.Run(() => FilterItems(items, ownedItemIds, terms, filterToken), filterToken);
 
             if (!filterToken.IsCancellationRequested) FilteredItems = filteredItems;
         }
@@ -123,16 +123,15 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private static List<Item> FilterItems(IReadOnlyList<Item> items, HashSet<int> ownedItemIds, string searchText, CancellationToken cancellationToken)
+    private static List<Item> FilterItems(IReadOnlyList<Item> items, HashSet<int> ownedItemIds, string[] terms, CancellationToken cancellationToken)
     {
-        var hasSearch = searchText.Length > 0;
         List<Item> filteredItems = [];
 
         foreach (var item in items)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!ownedItemIds.Contains(item.ItemId) && (!hasSearch || item.MarketHashName.Contains(searchText, StringComparison.OrdinalIgnoreCase)))
+            if (!ownedItemIds.Contains(item.ItemId) && ItemSearch.Matches(item.MarketHashName, terms))
                 filteredItems.Add(item);
         }
 
