@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging.Messages;
 using SkinHolderDesktop.Services;
 using SkinHolderDesktop.Utils;
 using SkinHolderDesktop.Views.Partials;
@@ -11,7 +12,12 @@ namespace SkinHolderDesktop.ViewModels;
 
 public class RefreshLastRegistroMessage { }
 
-public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastRegistroMessage>, IDisposable
+public class ConsultaEnCursoMessage(object origen, bool value) : ValueChangedMessage<bool>(value)
+{
+    public object Origen { get; } = origen;
+}
+
+public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastRegistroMessage>, IRecipient<ConsultaEnCursoMessage>, IDisposable
 {
     [ObservableProperty] public partial string SteamPing { get; set; } = "-";
     [ObservableProperty] public partial string BuffPing { get; set; } = "-";
@@ -27,6 +33,18 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     [ObservableProperty] public partial Brush EstadoSkinHolderDbBrush { get; set; } = Brushes.White;
 
     [ObservableProperty] public partial object? CurrentContent { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CargarRegistrosCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CargarItemsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CargarPerfilCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CerrarSesionCommand))]
+    public partial bool IsConsultaEnCurso { get; set; }
+
+    private bool CanNavegar => !IsConsultaEnCurso;
+
+    private readonly HashSet<object> _consultasActivas = [];
+
     private readonly IMessenger _messenger;
 
     private readonly Brush _failBrush = new SolidColorBrush(Colors.DarkRed);
@@ -57,7 +75,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
 
         SetCurrentContent(_bienvenidaFactory());
         _messenger = messenger;
-        _messenger.Register(this);
+        _messenger.RegisterAll(this);
     }
 
     public async Task InitializeAsync()
@@ -112,6 +130,14 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
 
     public void Receive(RefreshLastRegistroMessage message) => _ = Task.Run(GetLatestRegistroPrecioTotalAsync, _cts.Token);
 
+    public void Receive(ConsultaEnCursoMessage message)
+    {
+        if (message.Value) _consultasActivas.Add(message.Origen);
+        else _consultasActivas.Remove(message.Origen);
+
+        IsConsultaEnCurso = _consultasActivas.Count > 0;
+    }
+
     private void CargarVista<T>(Func<T> factory) where T : class
     {
         var sameView = CurrentContent is T;
@@ -146,16 +172,16 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
         CurrentContent = null;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavegar))]
     private void CargarRegistros() => CargarVista(_registrosFactory);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavegar))]
     private void CargarItems() => CargarVista(_userItemsFactory);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavegar))]
     private void CargarPerfil() => CargarVista(_userSettingsFactory);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavegar))]
     private async Task CerrarSesionAsync()
     {
         DisposeTrackedContent();
