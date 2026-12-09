@@ -1,19 +1,19 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DataTemplate x:Key="ItemNombreTemplate">
-        <TextBlock Text="{Binding MarketHashName}" />
+        <TextBlock Text="{Binding MarketHashName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding MarketHashName}" />
     </DataTemplate>
 
     <Style x:Key="ListBoxItemTransparentStyle" TargetType="ListBoxItem">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Padding" Value="10"/>
-        <Setter Property="Margin" Value="5"/>
-        <Setter Property="Foreground" Value="WhiteSmoke"/>
+        <Setter Property="Padding" Value="10 8"/>
+        <Setter Property="Margin" Value="0 2"/>
+        <Setter Property="Foreground" Value="{StaticResource ForegroundBrush}"/>
         <Setter Property="BorderThickness" Value="1.5"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
@@ -28,9 +28,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#2A2A2A"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
                             <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
-                            <Setter Property="Foreground" Value="#E0E0E0"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="#1E1E1E"/>
@@ -38,11 +37,33 @@
                             <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="#777777"/>
+                            <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style x:Key="TableHeaderBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource ControlBackgroundBrush}" />
+        <Setter Property="CornerRadius" Value="12 12 0 0" />
+        <Setter Property="Padding" Value="20 14" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0 0 0 1" />
+    </Style>
+
+    <Style x:Key="TableRowBorderStyle" TargetType="Border">
+        <Setter Property="Margin" Value="0 1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="3 0 0 0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource RaisedSurfaceBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>

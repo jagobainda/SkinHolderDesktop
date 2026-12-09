@@ -3,12 +3,18 @@
 
     <Style x:Key="RoundedPanelStyle" TargetType="Border">
         <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Background" Value="#2C2C2C" />
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="Effect">
             <Setter.Value>
                 <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.3" Color="Black" />
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style x:Key="StatCardStyle" TargetType="Border" BasedOn="{StaticResource RoundedPanelStyle}">
+        <Setter Property="BorderThickness" Value="0 2 0 0" />
+        <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+        <Setter Property="Padding" Value="15 10" />
     </Style>
 
 </ResourceDictionary>

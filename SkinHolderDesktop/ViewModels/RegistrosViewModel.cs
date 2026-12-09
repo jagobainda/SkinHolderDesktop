@@ -72,6 +72,7 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
         var ct = _cts.Token;
         var sessionUserId = authSession.UserId;
 
+        messenger.Send(new ConsultaEnCursoMessage(this, true));
         BotonesHabilitados = false;
         DetallesSteamEnabled = false;
         DetallesCSFloatEnabled = false;
@@ -95,6 +96,8 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
         }
         finally
         {
+            messenger.Send(new ConsultaEnCursoMessage(this, false));
+
             if (!_disposed)
             {
                 BotonesHabilitados = true;

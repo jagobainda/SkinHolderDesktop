@@ -13,6 +13,8 @@
                 <ResourceDictionary Source="Themes/ContainerStyles.xaml" />
                 <ResourceDictionary Source="Themes/ProgressBarStyles.xaml" />
                 <ResourceDictionary Source="Themes/ListStyles.xaml" />
+                <ResourceDictionary Source="Themes/ScrollBarStyles.xaml" />
+                <ResourceDictionary Source="Themes/SkeletonStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <utils:InverseBooleanConverter x:Key="InverseBoolConverter" />

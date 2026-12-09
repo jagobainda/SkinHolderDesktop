@@ -12,53 +12,28 @@
              d:DesignWidth="834">
 
     <UserControl.Resources>
-        <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyleWithBorderRadius}">
-            <Setter Property="BorderBrush" Value="#FF4444" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-
-        <Style x:Key="SessionsActionButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyleWithBorderRadius}">
-            <Setter Property="Width" Value="130" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-
         <Style x:Key="StatusMessageTextStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Margin" Value="4 0 0 8" />
-            <Setter Property="Foreground" Value="#FF4444" />
+            <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
                     <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-
-        <Style x:Key="SessionLabelTextStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{StaticResource MutedForegroundBrush}" />
-            <Setter Property="Margin" Value="0 0 0 2" />
-        </Style>
-
-        <Style x:Key="SessionValueTextStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="#DDDDDD" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="24 16 24 24">
 
-            <TextBlock Text="AJUSTES DE CUENTA" FontSize="22" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}" Margin="0 0 0 20" />
+            <TextBlock Text="AJUSTES DE CUENTA" Style="{StaticResource PageTitleTextStyle}" />
 
             <Border Style="{StaticResource RoundedPanelStyle}" Padding="20" Margin="0 0 0 16">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0 0 0 14">
                         <iconPacks:PackIconLucide Kind="User" Width="16" Height="16" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text="INFORMACIÓN DE CUENTA" FontSize="13" FontWeight="SemiBold" Foreground="#999999" VerticalAlignment="Center" Margin="8 0 0 0" />
+                        <TextBlock Text="INFORMACIÓN DE CUENTA" Style="{StaticResource SectionHeaderTextStyle}" />
                     </StackPanel>
 
                     <Grid Margin="0 0 0 8">
@@ -67,7 +42,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Usuario:" FontSize="14" Foreground="{StaticResource MutedForegroundBrush}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Username}" FontSize="14" Foreground="#DDDDDD" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Username}" FontSize="14" Foreground="{StaticResource ForegroundBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
 
                     <Grid>
@@ -76,7 +51,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Fecha de registro:" FontSize="14" Foreground="{StaticResource MutedForegroundBrush}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding CreatedAtText}" FontSize="14" Foreground="#DDDDDD" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding CreatedAtText}" FontSize="14" Foreground="{StaticResource ForegroundBrush}" VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
             </Border>
@@ -85,21 +60,21 @@
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0 0 0 14">
                         <iconPacks:PackIconLucide Kind="Lock" Width="16" Height="16" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text="CAMBIAR CONTRASEÑA" FontSize="13" FontWeight="SemiBold" Foreground="#999999" VerticalAlignment="Center" Margin="8 0 0 0" />
+                        <TextBlock Text="CAMBIAR CONTRASEÑA" Style="{StaticResource SectionHeaderTextStyle}" />
                     </StackPanel>
 
                     <StackPanel Margin="0 0 0 10">
-                        <TextBlock Text="Contraseña actual" FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" Margin="4 0 0 6" />
+                        <TextBlock Text="Contraseña actual" Style="{StaticResource FieldLabelTextStyle}" />
                         <PasswordBox x:Name="CurrentPasswordBox" Style="{StaticResource LoginPasswordBoxStyle}" PasswordChanged="CurrentPasswordBox_PasswordChanged" Width="400" HorizontalAlignment="Left" />
                     </StackPanel>
 
                     <StackPanel Margin="0 0 0 10">
-                        <TextBlock Text="Nueva contraseña" FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" Margin="4 0 0 6" />
+                        <TextBlock Text="Nueva contraseña" Style="{StaticResource FieldLabelTextStyle}" />
                         <PasswordBox x:Name="NewPasswordBox" Style="{StaticResource LoginPasswordBoxStyle}" PasswordChanged="NewPasswordBox_PasswordChanged" Width="400" HorizontalAlignment="Left" />
                     </StackPanel>
 
                     <StackPanel Margin="0 0 0 14">
-                        <TextBlock Text="Confirmar nueva contraseña" FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" Margin="4 0 0 6" />
+                        <TextBlock Text="Confirmar nueva contraseña" Style="{StaticResource FieldLabelTextStyle}" />
                         <PasswordBox x:Name="ConfirmNewPasswordBox" Style="{StaticResource LoginPasswordBoxStyle}" PasswordChanged="ConfirmNewPasswordBox_PasswordChanged" Width="400" HorizontalAlignment="Left" />
                     </StackPanel>
 
@@ -111,7 +86,7 @@
                             <ContentPresenter.Content>
                                 <StackPanel Style="{StaticResource PrimaryButtonContentStyle}">
                                     <iconPacks:PackIconLucide Kind="Check" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Cambiar contraseña" FontSize="13" Foreground="#DDDDDD" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                    <TextBlock Text="Cambiar contraseña" FontSize="13" Foreground="{StaticResource ForegroundBrush}" VerticalAlignment="Center" Margin="6 0 0 0" />
                                 </StackPanel>
                             </ContentPresenter.Content>
                         </ContentPresenter>
@@ -124,13 +99,13 @@
                     <Grid Margin="0 0 0 14">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <iconPacks:PackIconLucide Kind="MonitorSmartphone" Width="16" Height="16" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="SESIONES ACTIVAS" FontSize="13" FontWeight="SemiBold" Foreground="#999999" VerticalAlignment="Center" Margin="8 0 0 0" />
+                            <TextBlock Text="SESIONES ACTIVAS" Style="{StaticResource SectionHeaderTextStyle}" />
                         </StackPanel>
 
-                        <Button Command="{Binding LoadSessionsCommand}" Style="{StaticResource SessionsActionButtonStyle}" HorizontalAlignment="Right">
+                        <Button Command="{Binding LoadSessionsCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <iconPacks:PackIconLucide Kind="RefreshCw" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="Actualizar" FontSize="13" Foreground="#DDDDDD" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                <TextBlock Text="Actualizar" FontSize="13" Foreground="{StaticResource ForegroundBrush}" VerticalAlignment="Center" Margin="6 0 0 0" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -139,11 +114,11 @@
                                Visibility="{Binding IsSessionsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <StackPanel Margin="0 0 0 8" Visibility="{Binding SessionsErrorMessage, Converter={StaticResource StringToVisibilityConverter}}">
-                        <TextBlock Text="{Binding SessionsErrorMessage}" FontSize="12" Foreground="#FF4444" TextWrapping="Wrap" Margin="4 0 0 8" />
-                        <Button Command="{Binding LoadSessionsCommand}" Style="{StaticResource SessionsActionButtonStyle}" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding SessionsErrorMessage}" FontSize="12" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="4 0 0 8" />
+                        <Button Command="{Binding LoadSessionsCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <iconPacks:PackIconLucide Kind="RefreshCw" Width="14" Height="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="Reintentar" FontSize="13" Foreground="#DDDDDD" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                <TextBlock Text="Reintentar" FontSize="13" Foreground="{StaticResource ForegroundBrush}" VerticalAlignment="Center" Margin="6 0 0 0" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -163,7 +138,7 @@
 
                                         <StackPanel Grid.Column="0" Margin="0 0 16 0">
                                             <StackPanel Orientation="Horizontal" Margin="0 0 0 8">
-                                                <TextBlock Text="{Binding DeviceName}" ToolTip="{Binding DeviceName}" MaxWidth="400" FontSize="14" FontWeight="SemiBold" Foreground="#DDDDDD" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding DeviceName}" ToolTip="{Binding DeviceName}" MaxWidth="400" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                 <Border BorderBrush="{StaticResource PrimaryBrush}" BorderThickness="1" CornerRadius="4" Padding="6 1" Margin="8 0 0 0" VerticalAlignment="Center"
                                                         Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                     <TextBlock Text="Esta sesión" FontSize="11" Foreground="{StaticResource PrimaryBrush}" />
@@ -179,23 +154,23 @@
                                                 </Grid.ColumnDefinitions>
 
                                                 <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="Cliente" Style="{StaticResource SessionLabelTextStyle}" />
-                                                    <TextBlock Text="{Binding ClientName}" Style="{StaticResource SessionValueTextStyle}" />
+                                                    <TextBlock Text="Cliente" Style="{StaticResource CaptionTextStyle}" />
+                                                    <TextBlock Text="{Binding ClientName}" Style="{StaticResource ValueTextStyle}" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="1" Margin="0 0 12 0">
-                                                    <TextBlock Text="IP" Style="{StaticResource SessionLabelTextStyle}" />
-                                                    <TextBlock Text="{Binding IpAddress}" ToolTip="{Binding IpAddress}" Style="{StaticResource SessionValueTextStyle}" />
+                                                    <TextBlock Text="IP" Style="{StaticResource CaptionTextStyle}" />
+                                                    <TextBlock Text="{Binding IpAddress}" ToolTip="{Binding IpAddress}" Style="{StaticResource ValueTextStyle}" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2">
-                                                    <TextBlock Text="Último uso" Style="{StaticResource SessionLabelTextStyle}" />
-                                                    <TextBlock Text="{Binding LastUsedText}" Style="{StaticResource SessionValueTextStyle}" />
+                                                    <TextBlock Text="Último uso" Style="{StaticResource CaptionTextStyle}" />
+                                                    <TextBlock Text="{Binding LastUsedText}" Style="{StaticResource ValueTextStyle}" />
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="3">
-                                                    <TextBlock Text="Caduca" Style="{StaticResource SessionLabelTextStyle}" />
-                                                    <TextBlock Text="{Binding ExpiresText}" Style="{StaticResource SessionValueTextStyle}" />
+                                                    <TextBlock Text="Caduca" Style="{StaticResource CaptionTextStyle}" />
+                                                    <TextBlock Text="{Binding ExpiresText}" Style="{StaticResource ValueTextStyle}" />
                                                 </StackPanel>
                                             </Grid>
                                         </StackPanel>
@@ -204,8 +179,8 @@
                                                 Command="{Binding DataContext.RevokeSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <iconPacks:PackIconLucide Kind="LogOut" Width="14" Height="14" Foreground="#FF4444" VerticalAlignment="Center" />
-                                                <TextBlock Text="Cerrar sesión" FontSize="13" Foreground="#FF4444" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                                <iconPacks:PackIconLucide Kind="LogOut" Width="14" Height="14" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="Cerrar sesión" FontSize="13" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" Margin="6 0 0 0" />
                                             </StackPanel>
                                         </Button>
                                     </Grid>
@@ -221,8 +196,8 @@
 
                             <Button Command="{Binding LogoutAllCommand}" Style="{StaticResource DangerButtonStyle}" Width="320" HorizontalAlignment="Left" Height="52">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <iconPacks:PackIconLucide Kind="LogOut" Width="14" Height="14" Foreground="#FF4444" VerticalAlignment="Center" />
-                                    <TextBlock Text="Cerrar sesión en todos los dispositivos" FontSize="13" Foreground="#FF4444" VerticalAlignment="Center" Margin="6 0 0 0" />
+                                    <iconPacks:PackIconLucide Kind="LogOut" Width="14" Height="14" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Cerrar sesión en todos los dispositivos" FontSize="13" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" Margin="6 0 0 0" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -230,21 +205,18 @@
                 </StackPanel>
             </Border>
 
-            <Border Padding="20" Margin="0 0 0 0" CornerRadius="12" Background="#2C2C2C">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.3" />
-                </Border.Effect>
+            <Border Style="{StaticResource RoundedPanelStyle}" Padding="20">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0 0 0 14">
-                        <iconPacks:PackIconLucide Kind="Trash2" Width="16" Height="16" Foreground="#FF4444" VerticalAlignment="Center" />
-                        <TextBlock Text="ELIMINAR CUENTA" FontSize="13" FontWeight="SemiBold" Foreground="#FF4444" VerticalAlignment="Center" Margin="8 0 0 0" />
+                        <iconPacks:PackIconLucide Kind="Trash2" Width="16" Height="16" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="ELIMINAR CUENTA" Style="{StaticResource SectionHeaderTextStyle}" Foreground="{StaticResource DangerBrush}" />
                     </StackPanel>
 
                     <TextBlock Text="Esta acción desactivará tu cuenta permanentemente. No podrás iniciar sesión después de eliminarla." 
                                FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" TextWrapping="Wrap" Margin="4 0 0 14" />
 
                     <StackPanel Margin="0 0 0 14">
-                        <TextBlock Text="Contraseña de confirmación" FontSize="12" Foreground="{StaticResource MutedForegroundBrush}" Margin="4 0 0 6" />
+                        <TextBlock Text="Contraseña de confirmación" Style="{StaticResource FieldLabelTextStyle}" />
                         <PasswordBox x:Name="DeletePasswordBox" Style="{StaticResource LoginPasswordBoxStyle}" PasswordChanged="DeletePasswordBox_PasswordChanged" Width="400" HorizontalAlignment="Left" />
                     </StackPanel>
 
@@ -253,8 +225,8 @@
 
                     <Button Command="{Binding DeleteAccountCommand}" Style="{StaticResource DangerButtonStyle}" Width="200" HorizontalAlignment="Left" Height="52" IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <iconPacks:PackIconLucide Kind="Trash2" Width="14" Height="14" Foreground="#FF4444" VerticalAlignment="Center" />
-                            <TextBlock Text="Eliminar cuenta" FontSize="13" Foreground="#FF4444" VerticalAlignment="Center" Margin="6 0 0 0" />
+                            <iconPacks:PackIconLucide Kind="Trash2" Width="14" Height="14" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Eliminar cuenta" FontSize="13" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" Margin="6 0 0 0" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

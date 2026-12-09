@@ -14,45 +14,10 @@
         ResizeMode="CanMinimize"
         WindowStyle="None"
         WindowStartupLocation="CenterScreen"
-        Background="#3C3C3C"
+        Background="{StaticResource WindowBackgroundBrush}"
         BorderBrush="{DynamicResource PrimaryBrush}"
         BorderThickness="1"
         Icon="https://cdn.jagoba.dev/imgs/logo.ico">
-
-    <Window.Resources>
-        <Style x:Key="SortHeaderButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="Gray"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Padding" Value="5"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" 
-                                BorderBrush="{TemplateBinding BorderBrush}" 
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
-                                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#2A2A2A"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#3A3A3A"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -63,66 +28,25 @@
         <Grid Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Background="Transparent">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14 0 0 0">
                 <Image x:Name="TitleBarIcon" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="SkinHolder" FontSize="12" FontWeight="SemiBold" Foreground="#888888" VerticalAlignment="Center" Margin="8 0 0 0" />
+                <TextBlock Text="SkinHolder" Style="{StaticResource TitleBarTextStyle}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
-                <Button Click="BtnMinimize_Click" Width="46" Focusable="False" IsTabStop="False" ToolTip="Minimizar">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Setter Property="BorderThickness" Value="0" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bg" Property="Background" Value="#33FFFFFF" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                    <iconPacks:PackIconLucide Kind="Minus" Width="14" Height="14" Foreground="#AAAAAA" />
+                <Button Click="BtnMinimize_Click" Style="{StaticResource TitleBarButtonStyle}" ToolTip="Minimizar">
+                    <iconPacks:PackIconLucide Kind="Minus" Width="14" Height="14" />
                 </Button>
-                <Button Click="BtnClose_Click" Width="46" Focusable="False" IsTabStop="False" ToolTip="Cerrar">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Background" Value="Transparent" />
-                            <Setter Property="BorderThickness" Value="0" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bg" Property="Background" Value="#CC3333" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                    <iconPacks:PackIconLucide Kind="X" Width="14" Height="14" Foreground="#AAAAAA" />
+                <Button Click="BtnClose_Click" Style="{StaticResource TitleBarCloseButtonStyle}" ToolTip="Cerrar">
+                    <iconPacks:PackIconLucide Kind="X" Width="14" Height="14" />
                 </Button>
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="40">
+        <Grid Grid.Row="1" Margin="24 16 24 24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" 
-                Margin="0 0 0 15">
+            <Grid Grid.Row="0" Margin="0 0 0 16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="*"/>
@@ -131,98 +55,82 @@
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0"
-                    Background="#252525"
-                    CornerRadius="8"
-                    BorderBrush="{StaticResource PrimaryBrush}"
-                    BorderThickness="0,2,0,0"
-                    Padding="15,10"
-                    Margin="0,0,6,0">
+                        Style="{StaticResource StatCardStyle}"
+                        Margin="0 0 6 0">
                     <StackPanel HorizontalAlignment="Center">
                         <TextBlock Text="FECHA DE CONSULTA" 
-                       FontWeight="SemiBold" 
-                       Foreground="#888888" 
-                       FontSize="11"
-                       HorizontalAlignment="Center"/>
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource MutedForegroundBrush}"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding FechaRegistro}" 
-                       Foreground="WhiteSmoke" 
-                       FontSize="16"
-                       FontWeight="Bold"
-                       HorizontalAlignment="Center"
-                       Margin="0,6,0,0"/>
+                                   Foreground="{StaticResource ForegroundBrush}"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0 6 0 0"/>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1"
-                    Background="#252525"
-                    CornerRadius="8"
-                    BorderBrush="{StaticResource SteamBrush}"
-                    BorderThickness="0,2,0,0"
-                    Padding="15,10"
-                    Margin="6,0">
+                        Style="{StaticResource StatCardStyle}"
+                        BorderBrush="{StaticResource SteamBrush}"
+                        Margin="6 0">
                     <StackPanel HorizontalAlignment="Center">
                         <TextBlock Text="TOTAL STEAM" 
-                       FontWeight="SemiBold" 
-                       Foreground="{StaticResource SteamBrush}" 
-                       FontSize="11"
-                       HorizontalAlignment="Center"/>
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource SteamBrush}"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding Registro.TotalSteam, Converter={StaticResource PriceConverter}}" 
-                       Foreground="{StaticResource SteamBrush}" 
-                       FontSize="18" 
-                       FontWeight="Bold"
-                       HorizontalAlignment="Center"
-                       Margin="0,6,0,0"/>
+                                   Foreground="{StaticResource SteamBrush}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0 6 0 0"/>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="2"
-                    Background="#252525"
-                    CornerRadius="8"
-                    BorderBrush="#666666"
-                    BorderThickness="0,2,0,0"
-                    Padding="15,10"
-                    Margin="6,0">
+                        Style="{StaticResource StatCardStyle}"
+                        BorderBrush="{StaticResource SubtleForegroundBrush}"
+                        Margin="6 0">
                     <StackPanel HorizontalAlignment="Center">
                         <TextBlock Text="TOTAL CSFLOAT" 
-                       FontWeight="SemiBold" 
-                       Foreground="#AAAAAA" 
-                       FontSize="11"
-                       HorizontalAlignment="Center"/>
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource SectionHeaderBrush}"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding Registro.TotalCsFloat, Converter={StaticResource PriceConverter}}" 
-                       Foreground="WhiteSmoke" 
-                       FontSize="18" 
-                       FontWeight="Bold"
-                       HorizontalAlignment="Center"
-                       Margin="0,6,0,0"/>
+                                   Foreground="{StaticResource ForegroundBrush}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0 6 0 0"/>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="3"
-                    Background="#252525"
-                    CornerRadius="8"
-                    BorderBrush="{StaticResource BuffBrush}"
-                    BorderThickness="0,2,0,0"
-                    Padding="15,10"
-                    Margin="6,0,0,0">
+                        Style="{StaticResource StatCardStyle}"
+                        BorderBrush="{StaticResource BuffBrush}"
+                        Margin="6 0 0 0">
                     <StackPanel HorizontalAlignment="Center">
                         <TextBlock Text="TOTAL BUFF" 
-                       FontWeight="SemiBold" 
-                       Foreground="{StaticResource BuffBrush}" 
-                       FontSize="11"
-                       HorizontalAlignment="Center"/>
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource BuffBrush}"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding Registro.TotalBuff, Converter={StaticResource PriceConverter}}" 
-                       Foreground="{StaticResource BuffBrush}" 
-                       FontSize="18" 
-                       FontWeight="Bold"
-                       HorizontalAlignment="Center"
-                       Margin="0,6,0,0"/>
+                                   Foreground="{StaticResource BuffBrush}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0 6 0 0"/>
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <Border Grid.Row="1" 
-                Style="{StaticResource RoundedPanelStyle}"
-                Margin="0"
-                Padding="0">
+            <Border Grid.Row="1" Style="{StaticResource RoundedPanelStyle}">
 
                 <Grid>
                     <Grid.RowDefinitions>
@@ -230,12 +138,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" 
-                            Background="#222222" 
-                            CornerRadius="12,12,0,0"
-                            Padding="20,14"
-                            BorderBrush="#3A3A3A"
-                            BorderThickness="0,0,0,1">
+                    <Border Grid.Row="0" Style="{StaticResource TableHeaderBorderStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="3*"/>
@@ -269,11 +172,8 @@
 
                             <TextBlock Grid.Column="2" 
                                        Text="P. MEDIO" 
-                                       Foreground="Gray"
-                                       FontWeight="Bold"
-                                       FontSize="13"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
+                                       Style="{StaticResource TableHeaderTextStyle}"
+                                       HorizontalAlignment="Center"/>
 
                             <Button Grid.Column="3" 
                                     Style="{StaticResource SortHeaderButtonStyle}"
@@ -314,28 +214,13 @@
                     </Border>
 
                     <ScrollViewer Grid.Row="1" 
-                                  VerticalScrollBarVisibility="Hidden" 
+                                  VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled"
                                   Padding="20 5 20 20">
                         <ItemsControl ItemsSource="{Binding ItemsDetalle}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,1" 
-                                            Padding="0,10" 
-                                            CornerRadius="6">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Background" Value="Transparent"/>
-                                                <Setter Property="BorderThickness" Value="3,0,0,0"/>
-                                                <Setter Property="BorderBrush" Value="Transparent"/>
-                                                <Style.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background" Value="#383838"/>
-                                                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
+                                    <Border Style="{StaticResource TableRowBorderStyle}" Padding="0 10">
 
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -349,7 +234,7 @@
 
                                             <TextBlock Grid.Column="0" 
                                                        Text="{Binding ItemName}" 
-                                                       Foreground="WhiteSmoke" 
+                                                       Foreground="{StaticResource ForegroundBrush}"
                                                        FontSize="14" 
                                                        VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis"
@@ -365,7 +250,7 @@
 
                                             <TextBlock Grid.Column="2" 
                                                        Text="{Binding PrecioMedioCompra, Converter={StaticResource PriceConverter}}" 
-                                                       Foreground="WhiteSmoke" 
+                                                       Foreground="{StaticResource ForegroundBrush}"
                                                        FontSize="13" 
                                                        HorizontalAlignment="Center"
                                                        VerticalAlignment="Center"/>
