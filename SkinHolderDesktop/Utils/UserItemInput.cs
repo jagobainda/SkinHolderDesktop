@@ -14,25 +14,24 @@ public static class UserItemInput
         return IsAsciiDigits(trimmed) && int.TryParse(trimmed, NumberStyles.None, culture, out cantidad) && cantidad is >= 1 and <= MaxCantidad;
     }
 
-    public static bool TryParsePrecioMedioCompra(string? text, CultureInfo culture, out decimal? precioMedioCompra)
+    public static bool TryParsePrecioMedioCompra(string? text, out decimal? precioMedioCompra)
     {
         precioMedioCompra = null;
         var trimmed = text.AsSpan().Trim();
         if (trimmed.IsEmpty) return true;
 
-        var separator = culture.NumberFormat.NumberDecimalSeparator.AsSpan();
-        var separatorIndex = trimmed.IndexOf(separator, StringComparison.Ordinal);
+        var separatorIndex = trimmed.IndexOfAny('.', ',');
         if (separatorIndex < 0)
         {
             if (!IsAsciiDigits(trimmed)) return false;
         }
         else
         {
-            var fraction = trimmed[(separatorIndex + separator.Length)..];
+            var fraction = trimmed[(separatorIndex + 1)..];
             if ((separatorIndex > 0 && !IsAsciiDigits(trimmed[..separatorIndex])) || fraction.Length > 2 || !IsAsciiDigits(fraction)) return false;
         }
 
-        if (!decimal.TryParse(trimmed, NumberStyles.AllowDecimalPoint, culture, out var precio) || precio > MarketPrices.MaxPrice) return false;
+        if (!decimal.TryParse(trimmed.ToString().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var precio) || precio > MarketPrices.MaxPrice) return false;
 
         precioMedioCompra = precio;
         return true;
@@ -47,7 +46,7 @@ public static class UserItemInput
         if (!TryParseCantidad(cantidadText, CultureInfo.CurrentCulture, out cantidad))
             return $"Introduce una cantidad entera entre 1 y {MaxCantidad.ToString("N0", CultureInfo.CurrentCulture)}.";
 
-        if (!TryParsePrecioMedioCompra(precioMedioCompraText, CultureInfo.CurrentCulture, out precioMedioCompra))
+        if (!TryParsePrecioMedioCompra(precioMedioCompraText, out precioMedioCompra))
             return $"El precio medio de compra debe estar vacío o ser un importe entre 0 y {MarketPrices.MaxPrice.ToString("N2", CultureInfo.CurrentCulture)} con 2 decimales como máximo.";
 
         return null;
