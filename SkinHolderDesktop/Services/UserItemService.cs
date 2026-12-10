@@ -22,11 +22,11 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
     {
         try
         {
-            var response = await HttpClient.GetAsync("/UserItems", cancellationToken);
+            var response = await HttpClient.GetAsync("/UserItems", cancellationToken).ConfigureAwait(false);
 
             response.EnsureSuccessStatusCode();
-            var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            var userItems = await JsonSerializer.DeserializeAsync<List<UserItem>>(contentStream, JsonOptions, cancellationToken);
+            var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            var userItems = await JsonSerializer.DeserializeAsync<List<UserItem>>(contentStream, JsonOptions, cancellationToken).ConfigureAwait(false);
 
             return userItems ?? [];
         }
@@ -36,17 +36,17 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al obtener los items del usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al obtener los items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return [];
         }
         catch (JsonException ex)
         {
-            await _loggerService.SendLog($"Error parseando items del usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error parseando items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return [];
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error al obtener los items del usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error al obtener los items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return [];
         }
     }
@@ -64,7 +64,7 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
     {
         try
         {
-            using var response = await send();
+            using var response = await send().ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode) return (true, false, null);
 
@@ -72,20 +72,20 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
             {
                 HttpStatusCode.Conflict => "Ya tienes ese item.",
                 HttpStatusCode.NotFound => "Ese item ya no está en tu inventario.",
-                _ => (await ReadProblemErrorAsync(response, fallbackMessage)).Message
+                _ => (await ReadProblemErrorAsync(response, fallbackMessage).ConfigureAwait(false)).Message
             };
 
-            await _loggerService.SendLog($"No se pudo {action} el item del usuario. Código: {(int)response.StatusCode}", ELogType.Warning);
+            await _loggerService.SendLog($"No se pudo {action} el item del usuario. Código: {(int)response.StatusCode}", ELogType.Warning).ConfigureAwait(false);
             return (false, response.StatusCode == HttpStatusCode.NotFound, message);
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al {action} el item del usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al {action} el item del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, false, fallbackMessage);
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error al {action} el item del usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error al {action} el item del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, false, fallbackMessage);
         }
     }

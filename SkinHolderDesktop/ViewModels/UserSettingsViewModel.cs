@@ -59,6 +59,7 @@ public partial class UserSettingsViewModel(
         try
         {
             var userInfo = await _userSettingsService.GetUserInfoAsync();
+            if (_cts.IsCancellationRequested) return;
 
             if (userInfo != null)
             {
@@ -73,7 +74,7 @@ public partial class UserSettingsViewModel(
         }
         finally
         {
-            IsLoading = false;
+            if (!_cts.IsCancellationRequested) IsLoading = false;
         }
 
         await sessionsTask;
@@ -124,6 +125,7 @@ public partial class UserSettingsViewModel(
         try
         {
             var (success, errorMessage) = await _userSettingsService.ChangePasswordAsync(CurrentPassword, NewPassword);
+            if (_cts.IsCancellationRequested) return;
 
             if (success)
             {
@@ -142,7 +144,7 @@ public partial class UserSettingsViewModel(
         }
         finally
         {
-            IsLoading = false;
+            if (!_cts.IsCancellationRequested) IsLoading = false;
         }
     }
 
@@ -166,6 +168,7 @@ public partial class UserSettingsViewModel(
 
         if (confirm != true) return;
 
+        var userId = _authSession.UserId;
         IsLoading = true;
 
         try
@@ -174,17 +177,18 @@ public partial class UserSettingsViewModel(
 
             if (success)
             {
-                _loginService.ClearLocalSession(clearLastUsername: true);
-                _windowService.ShowLoginWindow();
+                ReturnToLogin(userId, clearLastUsername: true);
                 return;
             }
+
+            if (_cts.IsCancellationRequested) return;
 
             DeleteStatusMessage = errorMessage ?? "Error al eliminar la cuenta.";
             IsDeleteSuccess = false;
         }
         finally
         {
-            IsLoading = false;
+            if (!_cts.IsCancellationRequested) IsLoading = false;
         }
     }
 
@@ -208,14 +212,16 @@ public partial class UserSettingsViewModel(
 
         await RunSessionsRequestAsync(async cancellationToken =>
         {
-            var (success, errorCode, errorMessage) = await _userSettingsService.RevokeSessionAsync(session.Id, cancellationToken);
-            if (cancellationToken.IsCancellationRequested) return;
+            var userId = _authSession.UserId;
+            var (success, errorCode, errorMessage) = await _userSettingsService.RevokeSessionAsync(session.Id, CancellationToken.None);
 
             if (success && session.IsCurrent)
             {
-                ReturnToLogin();
+                ReturnToLogin(userId);
                 return;
             }
+
+            if (cancellationToken.IsCancellationRequested) return;
 
             IsSessionsStatusSuccess = success;
             SessionsStatusMessage = success ? "Sesión cerrada correctamente." : errorMessage ?? "No se ha podido cerrar la sesión.";
@@ -238,14 +244,16 @@ public partial class UserSettingsViewModel(
 
         await RunSessionsRequestAsync(async cancellationToken =>
         {
-            var (success, errorMessage) = await _userSettingsService.LogoutAllAsync(cancellationToken);
-            if (cancellationToken.IsCancellationRequested) return;
+            var userId = _authSession.UserId;
+            var (success, errorMessage) = await _userSettingsService.LogoutAllAsync(CancellationToken.None);
 
             if (success)
             {
-                ReturnToLogin();
+                ReturnToLogin(userId);
                 return;
             }
+
+            if (cancellationToken.IsCancellationRequested) return;
 
             IsSessionsStatusSuccess = false;
             SessionsStatusMessage = errorMessage ?? "No se ha podido cerrar sesión en todos los dispositivos.";
@@ -306,9 +314,11 @@ public partial class UserSettingsViewModel(
             Sessions.Add(ActiveSessionItem.FromResponse(session));
     }
 
-    private void ReturnToLogin()
+    private void ReturnToLogin(int userId, bool clearLastUsername = false)
     {
-        _loginService.ClearLocalSession();
+        if (_authSession.UserId != userId) return;
+
+        _loginService.ClearLocalSession(clearLastUsername);
         _windowService.ShowLoginWindow();
     }
 

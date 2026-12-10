@@ -182,12 +182,12 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
     }
 
     [RelayCommand]
-    private async Task MostrarDetallesAsync()
+    private void MostrarDetalles()
     {
         if (_registro is null) return;
 
         var viewModel = detailsViewModelFactory();
-        await viewModel.InitializeAsync(_registro, "Detalles");
+        _ = viewModel.InitializeAsync(_registro, "Detalles");
 
         var detailsWindow = detailsWindowFactory();
         detailsWindow.DataContext = viewModel;
@@ -214,9 +214,19 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
     [RelayCommand]
     private async Task ExportarJsonAsync()
     {
-        var registros = await registroService.GetRegistrosAsync();
+        var ct = _cts.Token;
+        List<Registro> registros;
 
-        var jsonString = JsonSerializer.Serialize(registros, new JsonSerializerOptions { WriteIndented = true });
+        try
+        {
+            registros = await registroService.GetRegistrosAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (ct.IsCancellationRequested) return;
 
         var saveFileDialog = new Microsoft.Win32.SaveFileDialog
         {
@@ -228,11 +238,14 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
 
         var filePath = saveFileDialog.FileName;
 
-        await File.WriteAllTextAsync(filePath, jsonString);
+        await Task.Run(() =>
+        {
+            File.WriteAllText(filePath, JsonSerializer.Serialize(registros, new JsonSerializerOptions { WriteIndented = true }));
 
-        var folderPath = Path.GetDirectoryName(filePath);
+            var folderPath = Path.GetDirectoryName(filePath);
 
-        if (folderPath != null) Process.Start("explorer.exe", folderPath);
+            if (folderPath != null) Process.Start("explorer.exe", folderPath);
+        });
     }
 
     public void Dispose()

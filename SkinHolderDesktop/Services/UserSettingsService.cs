@@ -24,35 +24,35 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
     {
         try
         {
-            var response = await HttpClient.GetAsync("UserSettings");
+            var response = await HttpClient.GetAsync("UserSettings").ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                await _loggerService.SendLog($"Error al obtener info de usuario. Código: {(int)response.StatusCode}", ELogType.Warning);
+                await _loggerService.SendLog($"Error al obtener info de usuario. Código: {(int)response.StatusCode}", ELogType.Warning).ConfigureAwait(false);
                 return null;
             }
 
-            var json = await response.Content.ReadAsStringAsync();
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             return JsonSerializer.Deserialize<UserInfoResponse>(json, JsonOptions);
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al obtener info de usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al obtener info de usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return null;
         }
         catch (JsonException ex)
         {
-            await _loggerService.SendLog($"Error de deserialización al obtener info de usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de deserialización al obtener info de usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return null;
         }
         catch (TaskCanceledException ex)
         {
-            await _loggerService.SendLog($"Timeout al obtener info de usuario: {ex.Message}", ELogType.Warning);
+            await _loggerService.SendLog($"Timeout al obtener info de usuario: {ex.Message}", ELogType.Warning).ConfigureAwait(false);
             return null;
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error inesperado al obtener info de usuario: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error inesperado al obtener info de usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return null;
         }
     }
@@ -64,12 +64,12 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         try
         {
             using var content = CreateJsonContent(payload);
-            using var response = await HttpClient.PutAsync("UserSettings/password", content);
+            using var response = await HttpClient.PutAsync("UserSettings/password", content).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                var (code, message) = await ReadProblemErrorAsync(response, "Error al cambiar la contraseña.");
-                await _loggerService.SendLog($"Error al cambiar contraseña. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                var (code, message) = await ReadProblemErrorAsync(response, "Error al cambiar la contraseña.").ConfigureAwait(false);
+                await _loggerService.SendLog($"Error al cambiar contraseña. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning).ConfigureAwait(false);
                 return (false, message);
             }
 
@@ -77,17 +77,17 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al cambiar contraseña: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al cambiar contraseña: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, "Error de conexión con el servidor.");
         }
         catch (TaskCanceledException ex)
         {
-            await _loggerService.SendLog($"Timeout al cambiar contraseña: {ex.Message}", ELogType.Warning);
+            await _loggerService.SendLog($"Timeout al cambiar contraseña: {ex.Message}", ELogType.Warning).ConfigureAwait(false);
             return (false, "Tiempo de espera agotado.");
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error inesperado al cambiar contraseña: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error inesperado al cambiar contraseña: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, "Error inesperado.");
         }
     }
@@ -101,12 +101,12 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
                 Content = CreateJsonContent(new { currentPassword })
             };
 
-            using var response = await HttpClient.SendAsync(request);
+            using var response = await HttpClient.SendAsync(request).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                var (code, message) = await ReadProblemErrorAsync(response, "Error al eliminar la cuenta.");
-                await _loggerService.SendLog($"Error al eliminar cuenta. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                var (code, message) = await ReadProblemErrorAsync(response, "Error al eliminar la cuenta.").ConfigureAwait(false);
+                await _loggerService.SendLog($"Error al eliminar cuenta. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning).ConfigureAwait(false);
                 return (false, message);
             }
 
@@ -114,17 +114,17 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al eliminar cuenta: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al eliminar cuenta: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, "Error de conexión con el servidor.");
         }
         catch (TaskCanceledException ex)
         {
-            await _loggerService.SendLog($"Timeout al eliminar cuenta: {ex.Message}", ELogType.Warning);
+            await _loggerService.SendLog($"Timeout al eliminar cuenta: {ex.Message}", ELogType.Warning).ConfigureAwait(false);
             return (false, "Tiempo de espera agotado.");
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error inesperado al eliminar cuenta: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error inesperado al eliminar cuenta: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, "Error inesperado.");
         }
     }
@@ -135,16 +135,16 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
 
         try
         {
-            using var response = await HttpClient.GetAsync("auth/sessions", cancellationToken);
+            using var response = await HttpClient.GetAsync("auth/sessions", cancellationToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                var (code, message) = await ReadProblemErrorAsync(response, fallbackMessage);
-                await _loggerService.SendLog($"Error al obtener sesiones. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                var (code, message) = await ReadProblemErrorAsync(response, fallbackMessage).ConfigureAwait(false);
+                await _loggerService.SendLog($"Error al obtener sesiones. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning).ConfigureAwait(false);
                 return (null, message);
             }
 
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             return (JsonSerializer.Deserialize<List<AuthSessionResponse>>(json, JsonOptions) ?? [], null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -153,22 +153,22 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al obtener sesiones: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al obtener sesiones: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (null, "Error de conexión con el servidor.");
         }
         catch (JsonException ex)
         {
-            await _loggerService.SendLog($"Error de deserialización al obtener sesiones: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de deserialización al obtener sesiones: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (null, fallbackMessage);
         }
         catch (TaskCanceledException ex)
         {
-            await _loggerService.SendLog($"Timeout al obtener sesiones: {ex.Message}", ELogType.Warning);
+            await _loggerService.SendLog($"Timeout al obtener sesiones: {ex.Message}", ELogType.Warning).ConfigureAwait(false);
             return (null, "Tiempo de espera agotado.");
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error inesperado al obtener sesiones: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error inesperado al obtener sesiones: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (null, "Error inesperado.");
         }
     }
@@ -187,7 +187,7 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
             "auth/logout-all",
             "cerrar sesión en todos los dispositivos",
             "No se ha podido cerrar sesión en todos los dispositivos.",
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         return (success, errorMessage);
     }
@@ -197,12 +197,12 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         try
         {
             using var request = new HttpRequestMessage(method, path);
-            using var response = await HttpClient.SendAsync(request, cancellationToken);
+            using var response = await HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                var (code, message) = await ReadProblemErrorAsync(response, fallbackMessage);
-                await _loggerService.SendLog($"Error al {action}. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning);
+                var (code, message) = await ReadProblemErrorAsync(response, fallbackMessage).ConfigureAwait(false);
+                await _loggerService.SendLog($"Error al {action}. Código: {(int)response.StatusCode}, Error: {code ?? "desconocido"}", ELogType.Warning).ConfigureAwait(false);
                 return (false, code, message);
             }
 
@@ -214,17 +214,17 @@ public class UserSettingsService(HttpClient httpClient, JsonSerializerOptions js
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al {action}: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error de conexión al {action}: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, null, "Error de conexión con el servidor.");
         }
         catch (TaskCanceledException ex)
         {
-            await _loggerService.SendLog($"Timeout al {action}: {ex.Message}", ELogType.Warning);
+            await _loggerService.SendLog($"Timeout al {action}: {ex.Message}", ELogType.Warning).ConfigureAwait(false);
             return (false, null, "Tiempo de espera agotado.");
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error inesperado al {action}: {ex.Message}", ELogType.Error);
+            await _loggerService.SendLog($"Error inesperado al {action}: {ex.Message}", ELogType.Error).ConfigureAwait(false);
             return (false, null, "Error inesperado.");
         }
     }

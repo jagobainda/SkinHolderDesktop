@@ -18,6 +18,8 @@ Use CommunityToolkit.Mvvm as the existing ViewModels do.
   `OperationCanceledException` as cancellation, not as failure.
 - Work started for a user session must be cancelled on sign-out so data never
   crosses accounts. Check the token before applying or saving results.
+- Use `ConfigureAwait(false)` on every await in `Services/` and `Core/`, and never
+  in ViewModels. See [ADR 0006](decisions/0006-responsive-ui.md).
 - Do not block with `.Result` or `.Wait()`. Do not add `async void` outside event
   handlers.
 

@@ -17,7 +17,7 @@
         Background="{StaticResource WindowBackgroundBrush}"
         BorderBrush="{DynamicResource PrimaryBrush}"
         BorderThickness="1"
-        Icon="https://cdn.jagoba.dev/imgs/logo.ico">
+        Icon="/SkinHolderDesktop;component/logo.ico">
 
     <Window.InputBindings>
         <KeyBinding Key="Enter" Command="{Binding IniciarSesionCommand}" />
@@ -32,7 +32,7 @@
 
         <Grid Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Background="Transparent">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14 0 0 0">
-                <Image x:Name="TitleBarIcon" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Image Source="/SkinHolderDesktop;component/logo.ico" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Text="SkinHolder" Style="{StaticResource TitleBarTextStyle}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">

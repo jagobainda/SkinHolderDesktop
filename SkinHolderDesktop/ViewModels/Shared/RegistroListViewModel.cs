@@ -31,12 +31,15 @@ public enum RegistroSortColumn
     Buff
 }
 
-public partial class RegistroListViewModel : ObservableObject
+public partial class RegistroListViewModel : ObservableObject, IDisposable
 {
     private readonly IRegistroService _registroService;
     private readonly IMessenger _messenger;
     private readonly Func<RegistroDetailsViewModel> _detailsViewModelFactory;
     private readonly Func<RegistroDetails> _detailsWindowFactory;
+    private readonly CancellationTokenSource _cts = new();
+
+    private bool _disposed;
 
     [ObservableProperty] public partial ObservableCollection<RegistroItem> Registros { get; set; }
     [ObservableProperty] public partial string Title { get; set; } = "Historial de Registros";
@@ -69,7 +72,10 @@ public partial class RegistroListViewModel : ObservableObject
 
         try
         {
-            _fullRegistros = await _registroService.GetRegistrosAsync();
+            var registros = await _registroService.GetRegistrosAsync(_cts.Token);
+            if (_disposed) return;
+
+            _fullRegistros = registros;
 
             var registroItems = _fullRegistros.Select(r => new RegistroItem
             {
@@ -88,9 +94,12 @@ public partial class RegistroListViewModel : ObservableObject
             CurrentSortColumn = RegistroSortColumn.Fecha;
             UpdateSortIndicators();
         }
+        catch (OperationCanceledException)
+        {
+        }
         finally
         {
-            IsLoading = false;
+            if (!_disposed) IsLoading = false;
         }
     }
 
@@ -151,32 +160,23 @@ public partial class RegistroListViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task VerDetallesAsync(long registroId)
+    private void VerDetalles(long registroId)
     {
-        IsLoading = true;
+        var registro = _fullRegistros.FirstOrDefault(r => r.RegistroId == registroId);
+        if (registro == null) return;
 
-        try
-        {
-            var registro = _fullRegistros.FirstOrDefault(r => r.RegistroId == registroId);
-            if (registro == null) return;
+        var viewModel = _detailsViewModelFactory();
+        _ = viewModel.InitializeAsync(registro, $"Detalles - {registro.FechaHora:dd/MM/yyyy HH:mm}");
 
-            var viewModel = _detailsViewModelFactory();
-            await viewModel.InitializeAsync(registro, $"Detalles - {registro.FechaHora:dd/MM/yyyy HH:mm}");
+        var detailsWindow = _detailsWindowFactory();
+        detailsWindow.DataContext = viewModel;
 
-            var detailsWindow = _detailsWindowFactory();
-            detailsWindow.DataContext = viewModel;
+        var owner = Application.Current?.Windows.OfType<RegistroList>().FirstOrDefault(w => w.IsLoaded)
+            ?? Application.Current?.MainWindow;
+        if (owner?.IsLoaded == true)
+            detailsWindow.Owner = owner;
 
-            var owner = Application.Current?.Windows.OfType<RegistroList>().FirstOrDefault(w => w.IsLoaded)
-                ?? Application.Current?.MainWindow;
-            if (owner?.IsLoaded == true)
-                detailsWindow.Owner = owner;
-
-            detailsWindow.Show();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        detailsWindow.Show();
     }
 
     [RelayCommand]
@@ -189,11 +189,23 @@ public partial class RegistroListViewModel : ObservableObject
             if (await _registroService.DeleteRegistroAsync(registroId))
                 _messenger.Send(new RefreshLastRegistroMessage());
 
-            await InitializeAsync();
+            if (!_disposed) await InitializeAsync();
         }
         finally
         {
-            IsLoading = false;
+            if (!_disposed) IsLoading = false;
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+
+        _disposed = true;
+        _cts.Cancel();
+        _cts.Dispose();
+        Registros.Clear();
+        _fullRegistros.Clear();
+        GC.SuppressFinalize(this);
     }
 }

@@ -35,6 +35,8 @@ public class LoginService(
 
     public async Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password, bool keepSignedIn)
     {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
         var payload = new
         {
             username,
@@ -46,15 +48,15 @@ public class LoginService(
         try
         {
             using var content = CreateJsonContent(payload);
-            using var response = await HttpClient.PostAsync("auth/login", content);
+            using var response = await HttpClient.PostAsync("auth/login", content).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                var (_, message) = await ReadProblemErrorAsync(response, "Usuario o contraseña incorrectos.");
+                var (_, message) = await ReadProblemErrorAsync(response, "Usuario o contraseña incorrectos.").ConfigureAwait(false);
                 return (false, message);
             }
 
-            var json = await response.Content.ReadAsStringAsync();
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             var data = JsonSerializer.Deserialize<TokenResponse>(json, JsonOptions);
 
             if (!IsValidTokenResponse(data))
@@ -68,7 +70,7 @@ public class LoginService(
 
             if (!string.IsNullOrWhiteSpace(previousRefreshToken) &&
                 !string.Equals(previousRefreshToken, data.RefreshToken, StringComparison.Ordinal))
-                await RevokeRefreshTokenAsync(previousRefreshToken);
+                await RevokeRefreshTokenAsync(previousRefreshToken).ConfigureAwait(false);
 
             lock (_sessionStateLock)
             {
@@ -102,7 +104,7 @@ public class LoginService(
         if (string.IsNullOrWhiteSpace(savedRefreshToken))
             return (false, null);
 
-        var outcome = await RefreshWithTokenAsync(savedRefreshToken, keepSignedIn: true, requireMatchingCurrentToken: false);
+        var outcome = await RefreshWithTokenAsync(savedRefreshToken, keepSignedIn: true, requireMatchingCurrentToken: false).ConfigureAwait(false);
         if (outcome == RefreshOutcome.Success)
             return (true, null);
 
@@ -148,6 +150,8 @@ public class LoginService(
         if (string.IsNullOrWhiteSpace(refreshToken))
             return;
 
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
         try
         {
             using var cts = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(5));
@@ -179,10 +183,12 @@ public class LoginService(
 
     private async Task<RefreshOutcome> RefreshWithTokenAsync(string refreshToken, bool keepSignedIn, bool requireMatchingCurrentToken)
     {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
         try
         {
             using var content = CreateJsonContent(new { refreshToken });
-            using var response = await HttpClient.PostAsync("auth/refresh", content);
+            using var response = await HttpClient.PostAsync("auth/refresh", content).ConfigureAwait(false);
 
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
                 return RefreshOutcome.Unauthorized;
@@ -190,7 +196,7 @@ public class LoginService(
             if (!response.IsSuccessStatusCode)
                 return RefreshOutcome.Failed;
 
-            var json = await response.Content.ReadAsStringAsync();
+            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             var data = JsonSerializer.Deserialize<TokenResponse>(json, JsonOptions);
 
             if (!IsValidTokenResponse(data))

@@ -89,22 +89,27 @@
                 <ColumnDefinition Width="370"/>
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Grid.Column="0"
-                          VerticalScrollBarVisibility="Visible"
-                          HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl ItemsSource="{Binding FilteredUserItems}" Style="{StaticResource HiddenWhileLoadingStyle}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <useritem:_UserItem />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <ItemsControl Grid.Column="0" ItemsSource="{Binding FilteredUserItems}">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl" BasedOn="{StaticResource VirtualizedItemsStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <useritem:_UserItem />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <ItemsControl Grid.Column="0"
                           Style="{StaticResource SkeletonListStyle}"
                           ItemTemplate="{StaticResource UserItemSkeletonTemplate}"
-                          Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                          Visibility="{Binding ShowSkeletons, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
             <Border Grid.Column="2"
                     Style="{StaticResource RoundedPanelStyle}"
@@ -127,6 +132,7 @@
                         <TextBox x:Name="SearchBox"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource CompactTextBoxStyle}"
+                                 MaxLength="256"
                                  Padding="34 0 10 0">
                             <TextBox.ToolTip>
                                 <ToolTip Content="Busca por items" />
@@ -143,7 +149,6 @@
                     </Grid>
 
                     <ListBox Grid.Row="2"
-                             Style="{StaticResource HiddenWhileLoadingStyle}"
                              ItemsSource="{Binding FilteredItems}"
                              SelectedItem="{Binding SelectedFilteredItem, Mode=TwoWay}"
                              Background="Transparent"
@@ -153,7 +158,16 @@
                              ItemTemplate="{StaticResource ItemNombreTemplate}"
                              ItemContainerStyle="{StaticResource ListBoxItemTransparentStyle}"
                              VirtualizingStackPanel.IsVirtualizing="True"
-                             VirtualizingStackPanel.VirtualizationMode="Standard">
+                             VirtualizingStackPanel.VirtualizationMode="Recycling">
+                        <ListBox.Style>
+                            <Style TargetType="ListBox" BasedOn="{StaticResource HiddenWhileLoadingStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.Style>
                         <ListBox.ToolTip>
                             <ToolTip Content="Selecciona un item de la lista para añadirlo."/>
                         </ListBox.ToolTip>
@@ -162,7 +176,7 @@
                     <ItemsControl Grid.Row="2"
                                   Style="{StaticResource SkeletonListStyle}"
                                   ItemTemplate="{StaticResource ItemRowSkeletonTemplate}"
-                                  Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                  Visibility="{Binding ShowSkeletons, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <Grid Grid.Row="3" Margin="0 10 0 0">
                         <Grid.ColumnDefinitions>

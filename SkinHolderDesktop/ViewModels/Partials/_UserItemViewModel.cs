@@ -22,6 +22,7 @@ public partial class UserItemViewModel : ObservableObject
     private readonly IUserItemService _userItemService;
 
     public long UserItemId { get; }
+    public string SearchName => field ??= ItemSearch.Compact(Nombre);
 
     public IRelayCommand IncrementarCommand { get; }
     public IRelayCommand DecrementarCommand { get; }

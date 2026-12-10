@@ -28,12 +28,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
-                            <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource RaisedSurfaceBrush}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1E1E1E"/>
-                            <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBackgroundBrush}"/>
                             <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -46,23 +44,22 @@
     </Style>
 
     <Style x:Key="TableHeaderBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource ControlBackgroundBrush}" />
-        <Setter Property="CornerRadius" Value="12 12 0 0" />
-        <Setter Property="Padding" Value="20 14" />
-        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0 0 0 1" />
+        <Setter Property="Margin" Value="0 0 12 0" />
+        <Setter Property="Padding" Value="12 0 12 10" />
     </Style>
 
     <Style x:Key="TableRowBorderStyle" TargetType="Border">
-        <Setter Property="Margin" Value="0 1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="3 0 0 0" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="0 1 0 0" />
+        <Setter Property="Padding" Value="12 10" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{StaticResource RaisedSurfaceBrush}" />
-                <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>

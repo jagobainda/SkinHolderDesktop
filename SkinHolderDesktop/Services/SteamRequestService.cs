@@ -28,6 +28,8 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
     public async Task<SteamItemInfo> MakeRequestAsync(string marketHashName, string country = "ES", int currency = 3, int appId = 730, CancellationToken cancellationToken = default)
     {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
         var url = string.Format(BaseUrl, country, currency, appId, Uri.EscapeDataString(marketHashName));
         var rateLimitWaits = 0;
         var transientAttempts = 0;
@@ -39,9 +41,9 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
             try
             {
-                using var response = await SendThrottledAsync(url, cancellationToken);
+                using var response = await SendThrottledAsync(url, cancellationToken).ConfigureAwait(false);
 
-                if (response.IsSuccessStatusCode) return ParseItemInfo(marketHashName, await response.Content.ReadAsStringAsync(cancellationToken));
+                if (response.IsSuccessStatusCode) return ParseItemInfo(marketHashName, await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
 
                 statusCode = response.StatusCode;
                 failure = $"Código: {(int)response.StatusCode}";
@@ -57,31 +59,31 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
             if (statusCode == HttpStatusCode.TooManyRequests)
             {
-                if (rateLimitWaits == MaxRateLimitWaits) return await FailAsync(marketHashName, failure);
+                if (rateLimitWaits == MaxRateLimitWaits) return await FailAsync(marketHashName, failure).ConfigureAwait(false);
 
                 rateLimitWaits++;
-                await loggerService.SendLog($"Steam ha limitado las peticiones para '{marketHashName}'. Espera {rateLimitWaits}/{MaxRateLimitWaits} de {RateLimitDelay.TotalSeconds} s.", ELogType.Warning);
-                await Task.Delay(RateLimitDelay, cancellationToken);
+                await loggerService.SendLog($"Steam ha limitado las peticiones para '{marketHashName}'. Espera {rateLimitWaits}/{MaxRateLimitWaits} de {RateLimitDelay.TotalSeconds} s.", ELogType.Warning).ConfigureAwait(false);
+                await Task.Delay(RateLimitDelay, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            if (++transientAttempts == MaxTransientAttempts) return await FailAsync(marketHashName, failure);
+            if (++transientAttempts == MaxTransientAttempts) return await FailAsync(marketHashName, failure).ConfigureAwait(false);
 
-            await Task.Delay(TransientDelay, cancellationToken);
+            await Task.Delay(TransientDelay, cancellationToken).ConfigureAwait(false);
         }
     }
 
     private async Task<HttpResponseMessage> SendThrottledAsync(string url, CancellationToken cancellationToken)
     {
-        await _requestLock.WaitAsync(cancellationToken);
+        await _requestLock.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
             while (TimeUntilNextRequest() is var wait && wait > TimeSpan.Zero)
-                await Task.Delay(wait, cancellationToken);
+                await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
 
             _lastRequestStart = Stopwatch.GetTimestamp();
-            return await httpClient.GetAsync(url, cancellationToken);
+            return await httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -93,7 +95,7 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
     private async Task<SteamItemInfo> FailAsync(string marketHashName, string failure)
     {
-        await loggerService.SendLog($"No se ha podido obtener el precio de Steam para '{marketHashName}'. {failure}", ELogType.Error);
+        await loggerService.SendLog($"No se ha podido obtener el precio de Steam para '{marketHashName}'. {failure}", ELogType.Error).ConfigureAwait(false);
 
         return new SteamItemInfo { HashName = marketHashName, Price = -1, IsError = true };
     }

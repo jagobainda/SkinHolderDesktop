@@ -30,9 +30,9 @@ root. Paths below are relative to that folder.
 ## HTTP clients
 
 - The unkeyed `HttpClient` is the API client: it goes through `AuthHandler`,
-  which attaches the bearer token, refreshes once under a lock on `401`, retries,
-  and expires the session if the retry is still rejected. Its inner handler
-  decompresses gzip and Brotli responses.
+  which attaches the bearer token, refreshes once under a lock on `401`, retries
+  if the account is still the same, and expires the session if the retry is still
+  rejected. Its inner handler decompresses gzip and Brotli responses.
 - The keyed `auth` client has no handler. Only `LoginService` uses it, for login,
   refresh and logout, so `AuthHandler` never recurses.
 - The keyed `steam`, `csfloat` and `buff` clients talk to third parties and

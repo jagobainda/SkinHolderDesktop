@@ -88,7 +88,7 @@ public partial class App : Application
 
             await mgr.DownloadUpdatesAsync(updateInfo);
 
-            Dispatcher.Invoke(() =>
+            await Dispatcher.InvokeAsync(() =>
             {
                 var result = CustomMessageBox.Show("Actualización disponible", $"Nueva versión {updateInfo.TargetFullRelease.Version} disponible. ¿Reiniciar para actualizar?", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Update);
 
