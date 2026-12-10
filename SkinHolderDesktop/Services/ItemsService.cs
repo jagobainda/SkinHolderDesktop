@@ -9,7 +9,7 @@ namespace SkinHolderDesktop.Services;
 
 public interface IItemsService
 {
-    public Task<IReadOnlyList<Item>> GetItemsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<Item>?> GetItemsAsync(CancellationToken cancellationToken = default);
 }
 
 public class ItemsService : BaseService, IItemsService, IRecipient<SessionClearedMessage>
@@ -25,7 +25,7 @@ public class ItemsService : BaseService, IItemsService, IRecipient<SessionCleare
         messenger.Register(this);
     }
 
-    public async Task<IReadOnlyList<Item>> GetItemsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Item>?> GetItemsAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Task<List<Item>?> catalog;
@@ -38,7 +38,7 @@ public class ItemsService : BaseService, IItemsService, IRecipient<SessionCleare
 
         var items = await catalog.WaitAsync(cancellationToken).ConfigureAwait(false);
         sessionToken.ThrowIfCancellationRequested();
-        return items ?? [];
+        return items;
     }
 
     public void Receive(SessionClearedMessage message)

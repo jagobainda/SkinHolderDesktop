@@ -9,7 +9,7 @@ namespace SkinHolderDesktop.Services;
 public interface IRegistroService
 {
     public Task<Registro?> GetLatestRegistroAsync();
-    public Task<List<Registro>> GetRegistrosAsync(CancellationToken cancellationToken = default);
+    public Task<List<Registro>?> GetRegistrosAsync(CancellationToken cancellationToken = default);
     public Task<Registro?> CreateRegistroAsync(IReadOnlyList<NuevoRegistroPrecio> precios, CancellationToken cancellationToken = default);
     public Task<List<RegistroPrecio>> GetRegistroPreciosAsync(long registroId, CancellationToken cancellationToken = default);
     public Task<bool> DeleteRegistroAsync(long registroId);
@@ -49,7 +49,7 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
         }
     }
 
-    public async Task<List<Registro>> GetRegistrosAsync(CancellationToken cancellationToken = default)
+    public async Task<List<Registro>?> GetRegistrosAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -69,17 +69,17 @@ public class RegistroService(HttpClient httpClient, JsonSerializerOptions jsonOp
         catch (HttpRequestException ex)
         {
             await _loggerService.SendLog($"Error de conexión obteniendo registros: {ex.Message}", ELogType.Error).ConfigureAwait(false);
-            return [];
+            return null;
         }
         catch (JsonException ex)
         {
             await _loggerService.SendLog($"Error parseando listado de registros: {ex.Message}", ELogType.Error).ConfigureAwait(false);
-            return [];
+            return null;
         }
         catch (Exception ex)
         {
             await _loggerService.SendLog($"Error inesperado obteniendo registros: {ex.Message}", ELogType.Error).ConfigureAwait(false);
-            return [];
+            return null;
         }
     }
 

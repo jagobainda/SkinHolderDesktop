@@ -123,7 +123,7 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
         _registro = null;
     }
 
-    private async Task ObtenerUserItems(CancellationToken ct) => _userItems = await userItemService.GetUserItemsAsync(ct);
+    private async Task ObtenerUserItems(CancellationToken ct) => _userItems = await userItemService.GetUserItemsAsync(ct) ?? [];
 
     private async Task ObtenerPrecios(CancellationToken ct)
     {
@@ -215,7 +215,7 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
     private async Task ExportarJsonAsync()
     {
         var ct = _cts.Token;
-        List<Registro> registros;
+        List<Registro>? registros;
 
         try
         {
@@ -228,6 +228,12 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
 
         if (ct.IsCancellationRequested) return;
 
+        if (registros is null)
+        {
+            CustomMessageBox.Show("Error", "No se han podido cargar los registros.", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            return;
+        }
+
         var saveFileDialog = new Microsoft.Win32.SaveFileDialog
         {
             FileName = $"registros_{authSession.CurrentUsername}_{DateTime.Now:yyyy-MM-dd}.json",
@@ -238,14 +244,27 @@ public partial class RegistrosViewModel(IRegistroService registroService, IUserI
 
         var filePath = saveFileDialog.FileName;
 
-        await Task.Run(() =>
+        try
         {
-            File.WriteAllText(filePath, JsonSerializer.Serialize(registros, new JsonSerializerOptions { WriteIndented = true }));
+            await Task.Run(() => File.WriteAllText(filePath, JsonSerializer.Serialize(registros, new JsonSerializerOptions { WriteIndented = true })));
+        }
+        catch (Exception)
+        {
+            CustomMessageBox.Show("Error", "No se ha podido guardar el archivo.", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            return;
+        }
 
-            var folderPath = Path.GetDirectoryName(filePath);
+        var folderPath = Path.GetDirectoryName(filePath);
+        if (folderPath == null) return;
 
-            if (folderPath != null) Process.Start("explorer.exe", folderPath);
-        });
+        try
+        {
+            await Task.Run(() => Process.Start("explorer.exe", folderPath));
+        }
+        catch (Exception)
+        {
+            CustomMessageBox.Show("Información", "El archivo se ha guardado, pero no se ha podido abrir la carpeta.", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+        }
     }
 
     public void Dispose()

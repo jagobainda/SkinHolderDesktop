@@ -36,6 +36,9 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
     public bool ShowSkeletons => IsLoading || IsSearching;
 
     [ObservableProperty]
+    public partial string? LoadErrorMessage { get; set; }
+
+    [ObservableProperty]
     public partial ObservableCollection<UserItemViewModel> UserItems { get; set; } = [];
 
     [ObservableProperty]
@@ -66,23 +69,38 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
         _ = LoadItems();
     }
 
+    [RelayCommand]
     public async Task LoadItems()
     {
         if (_disposed) return;
         var cancellationToken = _cts.Token;
         IsLoading = true;
+        LoadErrorMessage = null;
         try
         {
             var rawUserItems = await _userItemService.GetUserItemsAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
+            if (rawUserItems is null)
+            {
+                LoadErrorMessage = "No se han podido cargar tus items.";
+                return;
+            }
+
             _rawUserItems = rawUserItems;
             UserItems = new ObservableCollection<UserItemViewModel>(_rawUserItems.Select(u => new UserItemViewModel(u, _userItemService, LoadItems)));
 
             var catalog = await _itemsService.GetItemsAsync(cancellationToken);
-            var items = await Task.Run(() => catalog.Select(item => (item, ItemSearch.Compact(item.MarketHashName))).ToList(), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            _items = items;
+
+            if (catalog is null)
+                LoadErrorMessage = "No se ha podido cargar el catálogo de items.";
+            else
+            {
+                var items = await Task.Run(() => catalog.Select(item => (item, ItemSearch.Compact(item.MarketHashName))).ToList(), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                _items = items;
+            }
 
             await FilterItemsAsync();
         }
@@ -180,7 +198,7 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
 
         if (_disposed) return;
 
-        UserItems.Remove(userItem);
+        if (UserItems.FirstOrDefault(ui => ui.UserItemId == userItem.UserItemId) is { } current) UserItems.Remove(current);
         _rawUserItems.RemoveAll(ui => ui.UserItemId == userItem.UserItemId);
         await FilterItemsAsync();
     }

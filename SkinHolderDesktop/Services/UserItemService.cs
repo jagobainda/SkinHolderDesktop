@@ -8,7 +8,7 @@ namespace SkinHolderDesktop.Services;
 
 public interface IUserItemService
 {
-    public Task<List<UserItem>> GetUserItemsAsync(CancellationToken cancellationToken = default);
+    public Task<List<UserItem>?> GetUserItemsAsync(CancellationToken cancellationToken = default);
     public Task<(bool Success, bool NotFound, string? ErrorMessage)> AddUserItemAsync(int itemId, int cantidad, decimal? precioMedioCompra);
     public Task<(bool Success, bool NotFound, string? ErrorMessage)> UpdateUserItemAsync(long userItemId, int cantidad, decimal? precioMedioCompra);
     public Task<(bool Success, bool NotFound, string? ErrorMessage)> DeleteUserItemAsync(long userItemId);
@@ -18,7 +18,7 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
 {
     private readonly ILoggerService _loggerService = loggerService;
 
-    public async Task<List<UserItem>> GetUserItemsAsync(CancellationToken cancellationToken = default)
+    public async Task<List<UserItem>?> GetUserItemsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -37,17 +37,17 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
         catch (HttpRequestException ex)
         {
             await _loggerService.SendLog($"Error de conexión al obtener los items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
-            return [];
+            return null;
         }
         catch (JsonException ex)
         {
             await _loggerService.SendLog($"Error parseando items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
-            return [];
+            return null;
         }
         catch (Exception ex)
         {
             await _loggerService.SendLog($"Error al obtener los items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
-            return [];
+            return null;
         }
     }
 
