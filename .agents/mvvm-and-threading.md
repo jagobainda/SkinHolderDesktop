@@ -20,8 +20,9 @@ Use CommunityToolkit.Mvvm as the existing ViewModels do.
   crosses accounts. Check the token before applying or saving results.
 - Use `ConfigureAwait(false)` on every await in `Services/` and `Core/`, and never
   in ViewModels. See [ADR 0006](decisions/0006-responsive-ui.md).
-- Do not block with `.Result` or `.Wait()`. Do not add `async void` outside event
-  handlers.
+- Do not block with `.Result` or `.Wait()`; the only exception is `App.OnExit`
+  ([ADR 0007](decisions/0007-wait-for-sign-out-on-exit.md)). Do not add `async void`
+  outside event handlers.
 
 ## UI thread
 

@@ -20,7 +20,8 @@ public interface ILoginService
     public Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password, bool keepSignedIn);
     public Task<(bool Restored, string? ErrorMessage)> TryRestoreSessionAsync();
     public Task<RefreshOutcome> RefreshAsync();
-    public Task LogoutAsync(TimeSpan? timeout = null);
+    public Task PendingRevocation { get; }
+    public Task LogoutAsync();
     public void ClearLocalSession(bool clearLastUsername = false);
 }
 
@@ -32,6 +33,8 @@ public class LoginService(
 {
     private const string ClientType = "desktop";
     private readonly Lock _sessionStateLock = new();
+
+    public Task PendingRevocation { get; private set; } = Task.CompletedTask;
 
     public async Task<(bool Success, string? ErrorMessage)> LoginAsync(string username, string password, bool keepSignedIn)
     {
@@ -133,19 +136,18 @@ public class LoginService(
         return RefreshWithTokenAsync(currentRefreshToken, keepSignedIn, requireMatchingCurrentToken: true);
     }
 
-    public Task LogoutAsync(TimeSpan? timeout = null)
+    public Task LogoutAsync()
     {
-        string? refreshToken;
         lock (_sessionStateLock)
         {
-            refreshToken = authSession.RefreshToken;
+            var refreshToken = authSession.RefreshToken;
             ClearLocalSessionCore(clearLastUsername: false);
-        }
 
-        return RevokeRefreshTokenAsync(refreshToken, timeout);
+            return PendingRevocation = Task.WhenAll(PendingRevocation, RevokeRefreshTokenAsync(refreshToken));
+        }
     }
 
-    private async Task RevokeRefreshTokenAsync(string? refreshToken, TimeSpan? timeout = null)
+    private async Task RevokeRefreshTokenAsync(string? refreshToken)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
             return;
@@ -154,7 +156,7 @@ public class LoginService(
 
         try
         {
-            using var cts = new CancellationTokenSource(timeout ?? TimeSpan.FromSeconds(5));
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             using var content = CreateJsonContent(new { refreshToken });
             using var response = await HttpClient.PostAsync("auth/logout", content, cts.Token).ConfigureAwait(false);
         }

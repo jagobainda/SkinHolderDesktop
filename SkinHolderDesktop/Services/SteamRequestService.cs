@@ -59,15 +59,15 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
             if (statusCode == HttpStatusCode.TooManyRequests)
             {
-                if (rateLimitWaits == MaxRateLimitWaits) return await FailAsync(marketHashName, failure).ConfigureAwait(false);
+                if (rateLimitWaits == MaxRateLimitWaits) return await FailAsync(marketHashName, failure, cancellationToken).ConfigureAwait(false);
 
                 rateLimitWaits++;
-                await loggerService.SendLog($"Steam ha limitado las peticiones para '{marketHashName}'. Espera {rateLimitWaits}/{MaxRateLimitWaits} de {RateLimitDelay.TotalSeconds} s.", ELogType.Warning).ConfigureAwait(false);
+                await loggerService.SendLog($"Steam ha limitado las peticiones para '{marketHashName}'. Espera {rateLimitWaits}/{MaxRateLimitWaits} de {RateLimitDelay.TotalSeconds} s.", ELogType.Warning, cancellationToken).ConfigureAwait(false);
                 await Task.Delay(RateLimitDelay, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            if (++transientAttempts == MaxTransientAttempts) return await FailAsync(marketHashName, failure).ConfigureAwait(false);
+            if (++transientAttempts == MaxTransientAttempts) return await FailAsync(marketHashName, failure, cancellationToken).ConfigureAwait(false);
 
             await Task.Delay(TransientDelay, cancellationToken).ConfigureAwait(false);
         }
@@ -93,9 +93,9 @@ public class SteamRequestService([FromKeyedServices("steam")] HttpClient httpCli
 
     private TimeSpan TimeUntilNextRequest() => _lastRequestStart is { } lastStart ? MinRequestInterval - Stopwatch.GetElapsedTime(lastStart) : TimeSpan.Zero;
 
-    private async Task<SteamItemInfo> FailAsync(string marketHashName, string failure)
+    private async Task<SteamItemInfo> FailAsync(string marketHashName, string failure, CancellationToken cancellationToken)
     {
-        await loggerService.SendLog($"No se ha podido obtener el precio de Steam para '{marketHashName}'. {failure}", ELogType.Error).ConfigureAwait(false);
+        await loggerService.SendLog($"No se ha podido obtener el precio de Steam para '{marketHashName}'. {failure}", ELogType.Error, cancellationToken).ConfigureAwait(false);
 
         return new SteamItemInfo { HashName = marketHashName, Price = -1, IsError = true };
     }

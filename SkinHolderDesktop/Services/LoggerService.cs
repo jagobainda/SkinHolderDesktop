@@ -9,13 +9,13 @@ namespace SkinHolderDesktop.Services;
 
 public interface ILoggerService
 {
-    public Task SendLog(string message, ELogType logType, CancellationToken cancellationToken = default);
+    public Task SendLog(string message, ELogType logType, CancellationToken cancellationToken = default, int? userId = null);
 }
 
 public class LoggerService(HttpClient httpClient, JsonSerializerOptions jsonOptions, IAuthSession authSession) : BaseService(httpClient, jsonOptions), ILoggerService
 {
 
-    public async Task SendLog(string message, ELogType logType, CancellationToken cancellationToken = default)
+    public async Task SendLog(string message, ELogType logType, CancellationToken cancellationToken = default, int? userId = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!authSession.IsAuthenticated) return;
@@ -29,8 +29,10 @@ public class LoggerService(HttpClient httpClient, JsonSerializerOptions jsonOpti
                 LogTypeId = (int)logType
             };
 
-            using var content = CreateJsonContent(log);
-            using var response = await HttpClient.PostAsync("/Log/AddLog", content, cancellationToken).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/Log/AddLog") { Content = CreateJsonContent(log) };
+            if (userId is not null) request.Options.Set(AuthHandler.ExpectedUserId, userId.Value);
+
+            using var response = await HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
         catch
         {

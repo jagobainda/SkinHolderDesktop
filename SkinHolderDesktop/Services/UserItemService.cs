@@ -1,3 +1,4 @@
+using SkinHolderDesktop.Core;
 using SkinHolderDesktop.Enums;
 using SkinHolderDesktop.Models;
 using System.Net;
@@ -14,12 +15,14 @@ public interface IUserItemService
     public Task<(bool Success, bool NotFound, string? ErrorMessage)> DeleteUserItemAsync(long userItemId);
 }
 
-public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOptions, ILoggerService loggerService) : BaseService(httpClient, jsonOptions), IUserItemService
+public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOptions, ILoggerService loggerService, IAuthSession authSession) : BaseService(httpClient, jsonOptions), IUserItemService
 {
     private readonly ILoggerService _loggerService = loggerService;
 
     public async Task<List<UserItem>?> GetUserItemsAsync(CancellationToken cancellationToken = default)
     {
+        var userId = authSession.UserId;
+
         try
         {
             var response = await HttpClient.GetAsync("/UserItems", cancellationToken).ConfigureAwait(false);
@@ -36,17 +39,17 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al obtener los items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
+            await _loggerService.SendLog($"Error de conexión al obtener los items del usuario: {ex.Message}", ELogType.Error, userId: userId).ConfigureAwait(false);
             return null;
         }
         catch (JsonException ex)
         {
-            await _loggerService.SendLog($"Error parseando items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
+            await _loggerService.SendLog($"Error parseando items del usuario: {ex.Message}", ELogType.Error, userId: userId).ConfigureAwait(false);
             return null;
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error al obtener los items del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
+            await _loggerService.SendLog($"Error al obtener los items del usuario: {ex.Message}", ELogType.Error, userId: userId).ConfigureAwait(false);
             return null;
         }
     }
@@ -62,6 +65,8 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
 
     private async Task<(bool Success, bool NotFound, string? ErrorMessage)> SendAsync(Func<Task<HttpResponseMessage>> send, string action, string fallbackMessage)
     {
+        var userId = authSession.UserId;
+
         try
         {
             using var response = await send().ConfigureAwait(false);
@@ -75,17 +80,17 @@ public class UserItemService(HttpClient httpClient, JsonSerializerOptions jsonOp
                 _ => (await ReadProblemErrorAsync(response, fallbackMessage).ConfigureAwait(false)).Message
             };
 
-            await _loggerService.SendLog($"No se pudo {action} el item del usuario. Código: {(int)response.StatusCode}", ELogType.Warning).ConfigureAwait(false);
+            await _loggerService.SendLog($"No se pudo {action} el item del usuario. Código: {(int)response.StatusCode}", ELogType.Warning, userId: userId).ConfigureAwait(false);
             return (false, response.StatusCode == HttpStatusCode.NotFound, message);
         }
         catch (HttpRequestException ex)
         {
-            await _loggerService.SendLog($"Error de conexión al {action} el item del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
+            await _loggerService.SendLog($"Error de conexión al {action} el item del usuario: {ex.Message}", ELogType.Error, userId: userId).ConfigureAwait(false);
             return (false, false, fallbackMessage);
         }
         catch (Exception ex)
         {
-            await _loggerService.SendLog($"Error al {action} el item del usuario: {ex.Message}", ELogType.Error).ConfigureAwait(false);
+            await _loggerService.SendLog($"Error al {action} el item del usuario: {ex.Message}", ELogType.Error, userId: userId).ConfigureAwait(false);
             return (false, false, fallbackMessage);
         }
     }

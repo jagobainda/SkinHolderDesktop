@@ -7,12 +7,17 @@ namespace SkinHolderDesktop.Core;
 
 public class AuthHandler(IAuthSession authSession, ILoginService loginService, IWindowService windowService) : DelegatingHandler
 {
+    public static readonly HttpRequestOptionsKey<int> ExpectedUserId = new(nameof(ExpectedUserId));
+
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var userId = authSession.UserId;
         var tokenUsed = authSession.Token;
+
+        if (request.Options.TryGetValue(ExpectedUserId, out var expectedUserId) && authSession.UserId != expectedUserId)
+            throw new OperationCanceledException();
 
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
