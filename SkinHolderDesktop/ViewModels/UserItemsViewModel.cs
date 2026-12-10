@@ -10,39 +10,33 @@ namespace SkinHolderDesktop.ViewModels;
 
 public partial class UserItemsViewModel : ObservableObject, IDisposable
 {
+    private const int SkeletonDelayMs = 150;
+
     private readonly IUserItemService _userItemService;
     private readonly IItemsService _itemsService;
     private readonly CancellationTokenSource _cts = new();
     private CancellationTokenSource? _filterCts;
     private bool _disposed;
 
-    private string _searchText = string.Empty;
-    public string SearchText
-    {
-        get => _searchText;
-        set
-        {
-            if (SetProperty(ref _searchText, value))
-            {
-                _ = FilterItemsAsync();
-                OnPropertyChanged(nameof(FilteredUserItems));
-            }
-        }
-    }
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
 
-    public IEnumerable<UserItemViewModel> FilteredUserItems
-    {
-        get
-        {
-            var terms = ItemSearch.Terms(SearchText);
-            if (terms.Length == 0) return UserItems;
+    partial void OnSearchTextChanged(string value) => _ = FilterItemsAsync();
 
-            return UserItems.Where(ui => ItemSearch.Matches(ui.Nombre, terms));
-        }
-    }
+    public ObservableCollection<UserItemViewModel> FilteredUserItems { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkeletons))]
     public partial bool IsLoading { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkeletons))]
+    public partial bool IsSearching { get; set; }
+
+    public bool ShowSkeletons => IsLoading || IsSearching;
+
+    [ObservableProperty]
+    public partial string? LoadErrorMessage { get; set; }
 
     [ObservableProperty]
     public partial ObservableCollection<UserItemViewModel> UserItems { get; set; } = [];
@@ -59,7 +53,7 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial Item? SelectedFilteredItem { get; set; }
 
-    private IReadOnlyList<Item> _items = [];
+    private IReadOnlyList<(Item Item, string SearchName)> _items = [];
 
     private List<UserItem> _rawUserItems = [];
 
@@ -75,27 +69,47 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
         _ = LoadItems();
     }
 
+    [RelayCommand]
     public async Task LoadItems()
     {
         if (_disposed) return;
+        var cancellationToken = _cts.Token;
         IsLoading = true;
+        LoadErrorMessage = null;
         try
         {
-            _rawUserItems = await _userItemService.GetUserItemsAsync(_cts.Token);
+            var rawUserItems = await _userItemService.GetUserItemsAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
+            if (rawUserItems is null)
+            {
+                LoadErrorMessage = "No se han podido cargar tus items.";
+                return;
+            }
+
+            _rawUserItems = rawUserItems;
             UserItems = new ObservableCollection<UserItemViewModel>(_rawUserItems.Select(u => new UserItemViewModel(u, _userItemService, LoadItems)));
 
-            _items = await _itemsService.GetItemsAsync(_cts.Token);
+            var catalog = await _itemsService.GetItemsAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (catalog is null)
+                LoadErrorMessage = "No se ha podido cargar el catálogo de items.";
+            else
+            {
+                var items = await Task.Run(() => catalog.Select(item => (item, ItemSearch.Compact(item.MarketHashName))).ToList(), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                _items = items;
+            }
 
             await FilterItemsAsync();
-            OnPropertyChanged(nameof(FilteredUserItems));
         }
         catch (OperationCanceledException)
         {
         }
         finally
         {
-            IsLoading = false;
+            if (!_disposed) IsLoading = false;
         }
     }
 
@@ -110,28 +124,52 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
 
         var items = _items;
         var ownedItemIds = _rawUserItems.Select(ui => ui.ItemId).ToHashSet();
-        var terms = ItemSearch.Terms(SearchText);
+        UserItemViewModel[] userItems = [.. UserItems];
+        var searchText = SearchText;
 
         try
         {
-            var filteredItems = await Task.Run(() => FilterItems(items, ownedItemIds, terms, filterToken), filterToken);
+            var search = Task.Run(() =>
+            {
+                var terms = ItemSearch.Terms(searchText);
+                return (FilterItems(items, ownedItemIds, terms, filterToken), userItems.Where(ui => ItemSearch.Matches(ui.SearchName, terms)).ToList());
+            }, filterToken);
 
-            if (!filterToken.IsCancellationRequested) FilteredItems = filteredItems;
+            await Task.WhenAny(search, Task.Delay(SkeletonDelayMs, filterToken));
+            if (!filterToken.IsCancellationRequested) IsSearching = !search.IsCompleted;
+
+            var (filteredItems, filteredUserItems) = await search;
+            filterToken.ThrowIfCancellationRequested();
+
+            SyncFilteredUserItems(filteredUserItems);
+            FilteredItems = filteredItems;
         }
         catch (OperationCanceledException)
         {
         }
+        finally
+        {
+            if (!filterToken.IsCancellationRequested) IsSearching = false;
+        }
     }
 
-    private static List<Item> FilterItems(IReadOnlyList<Item> items, HashSet<int> ownedItemIds, string[] terms, CancellationToken cancellationToken)
+    private void SyncFilteredUserItems(List<UserItemViewModel> matches)
+    {
+        foreach (var userItem in FilteredUserItems.Except(matches).ToList()) FilteredUserItems.Remove(userItem);
+
+        for (var i = 0; i < matches.Count; i++)
+            if (i == FilteredUserItems.Count || FilteredUserItems[i] != matches[i]) FilteredUserItems.Insert(i, matches[i]);
+    }
+
+    private static List<Item> FilterItems(IReadOnlyList<(Item Item, string SearchName)> items, HashSet<int> ownedItemIds, string[] terms, CancellationToken cancellationToken)
     {
         List<Item> filteredItems = [];
 
-        foreach (var item in items)
+        foreach (var (item, searchName) in items)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!ownedItemIds.Contains(item.ItemId) && ItemSearch.Matches(item.MarketHashName, terms))
+            if (!ownedItemIds.Contains(item.ItemId) && ItemSearch.Matches(searchName, terms))
                 filteredItems.Add(item);
         }
 
@@ -158,9 +196,10 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        UserItems.Remove(userItem);
+        if (_disposed) return;
+
+        if (UserItems.FirstOrDefault(ui => ui.UserItemId == userItem.UserItemId) is { } current) UserItems.Remove(current);
         _rawUserItems.RemoveAll(ui => ui.UserItemId == userItem.UserItemId);
-        OnPropertyChanged(nameof(FilteredUserItems));
         await FilterItemsAsync();
     }
 
@@ -168,6 +207,7 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
 
+        _disposed = true;
         _cts.Cancel();
         _cts.Dispose();
         _filterCts?.Dispose();
@@ -175,8 +215,10 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
         foreach (var vm in UserItems) (vm as IDisposable)?.Dispose();
 
         UserItems.Clear();
+        FilteredUserItems.Clear();
+        FilteredItems = [];
+        _items = [];
 
-        _disposed = true;
         GC.SuppressFinalize(this);
     }
 
@@ -217,6 +259,8 @@ public partial class UserItemsViewModel : ObservableObject, IDisposable
             CustomMessageBox.Show("Error", errorMessage ?? "Error al agregar el item.", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             return;
         }
+
+        if (_disposed) return;
 
         SearchText = string.Empty;
 

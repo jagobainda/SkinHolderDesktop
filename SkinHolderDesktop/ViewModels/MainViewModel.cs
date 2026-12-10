@@ -80,7 +80,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
 
     public async Task InitializeAsync()
     {
-        _ = Task.Run(() => GetPingsAsync(_cts.Token), _cts.Token);
+        _ = GetPingsAsync(_cts.Token);
         await GetLatestRegistroPrecioTotalAsync();
     }
 
@@ -90,9 +90,13 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var steam = ConnectionPing.GetPingTime("steamcommunity.com");
-                var buff = ConnectionPing.GetPingTime("prices.csgotrader.app");
-                var db = ConnectionPing.GetPingTime("shapi.jagoba.dev");
+                var pings = await Task.WhenAll(
+                    ConnectionPing.GetPingTimeAsync("steamcommunity.com"),
+                    ConnectionPing.GetPingTimeAsync("prices.csgotrader.app"),
+                    ConnectionPing.GetPingTimeAsync("shapi.jagoba.dev"));
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var (steam, buff, db) = (pings[0], pings[1], pings[2]);
 
                 SteamPing = steam.ToString();
                 BuffPing = buff.ToString();
@@ -122,13 +126,14 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private async Task GetLatestRegistroPrecioTotalAsync()
     {
         var lastRegistro = await _registroService.GetLatestRegistroAsync();
+        if (_cts.IsCancellationRequested) return;
 
         SteamLast = lastRegistro?.TotalSteam;
         CsFloatLast = lastRegistro?.TotalCsFloat;
         BuffLast = lastRegistro?.TotalBuff;
     }
 
-    public void Receive(RefreshLastRegistroMessage message) => _ = Task.Run(GetLatestRegistroPrecioTotalAsync, _cts.Token);
+    public void Receive(RefreshLastRegistroMessage message) => _ = GetLatestRegistroPrecioTotalAsync();
 
     public void Receive(ConsultaEnCursoMessage message)
     {
@@ -141,7 +146,7 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private void CargarVista<T>(Func<T> factory) where T : class
     {
         var sameView = CurrentContent is T;
-        CurrentContent = null;
+        DisposeTrackedContent();
         SetCurrentContent(sameView ? _bienvenidaFactory() : factory());
     }
 
@@ -185,8 +190,9 @@ public partial class MainViewModel : ObservableObject, IRecipient<RefreshLastReg
     private async Task CerrarSesionAsync()
     {
         DisposeTrackedContent();
-        await _loginService.LogoutAsync();
+        var logout = _loginService.LogoutAsync();
         _windowService.ShowLoginWindow();
+        await logout;
     }
 
     public void Dispose()

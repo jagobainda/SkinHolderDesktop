@@ -7,13 +7,9 @@ public static class ItemSearch
 {
     public static string[] Terms(string? query) => [.. Fold(query, ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct()];
 
-    public static bool Matches(string? name, string[] terms)
-    {
-        if (terms.Length == 0) return true;
+    public static string Compact(string? name) => Fold(name, null);
 
-        var compactName = Fold(name, null);
-        return terms.All(term => compactName.Contains(term, StringComparison.Ordinal));
-    }
+    public static bool Matches(string compactName, string[] terms) => terms.All(term => compactName.Contains(term, StringComparison.Ordinal));
 
     private static string Fold(string? text, char? separator)
     {

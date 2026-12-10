@@ -24,6 +24,7 @@ public class ExtSitesRequestService([FromKeyedServices("csfloat")] HttpClient cs
     public async Task<ExternalMarketPrices> GetMarketPricesAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
         var eurDownload = DownloadAsync(csFloatClient, CSFloatExchangeRatesUrl, "CSFloat exchange rates", MarketPrices.ParseEurRateAsync, 0m, 1, cancellationToken);
         var csFloatDownload = DownloadAsync(csFloatClient, CSFloatPriceListUrl, "CSFloat", MarketPrices.ParseCSFloatAsync, [], 1, cancellationToken);

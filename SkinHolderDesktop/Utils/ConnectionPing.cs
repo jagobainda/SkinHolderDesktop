@@ -4,13 +4,15 @@ namespace SkinHolderDesktop.Utils;
 
 public static class ConnectionPing
 {
-    public static long GetPingTime(string url)
+    public static async Task<long> GetPingTimeAsync(string url)
     {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
         try
         {
             using var ping = new Ping();
 
-            var reply = ping.Send(url);
+            var reply = await ping.SendPingAsync(url).ConfigureAwait(false);
 
             if (reply.Status == IPStatus.Success) return reply.RoundtripTime;
 

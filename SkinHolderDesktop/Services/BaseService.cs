@@ -21,7 +21,7 @@ public abstract class BaseService(HttpClient httpClient, JsonSerializerOptions j
         ApiProblemDetails? problem = null;
         try
         {
-            var body = await response.Content.ReadAsStringAsync();
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(body))
                 problem = JsonSerializer.Deserialize<ApiProblemDetails>(body, JsonOptions);
         }

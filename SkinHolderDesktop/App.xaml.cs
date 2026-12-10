@@ -88,7 +88,7 @@ public partial class App : Application
 
             await mgr.DownloadUpdatesAsync(updateInfo);
 
-            Dispatcher.Invoke(() =>
+            await Dispatcher.InvokeAsync(() =>
             {
                 var result = CustomMessageBox.Show("Actualización disponible", $"Nueva versión {updateInfo.TargetFullRelease.Version} disponible. ¿Reiniciar para actualizar?", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Update);
 
@@ -105,17 +105,18 @@ public partial class App : Application
     {
         if (Services is not null)
         {
-            var authSession = Services.GetRequiredService<IAuthSession>();
-            if (authSession.IsAuthenticated && !authSession.KeepSignedIn && !string.IsNullOrWhiteSpace(authSession.RefreshToken))
+            try
             {
+                var authSession = Services.GetRequiredService<IAuthSession>();
                 var loginService = Services.GetRequiredService<ILoginService>();
-                try
-                {
-                    Task.Run(() => loginService.LogoutAsync(TimeSpan.FromSeconds(2))).Wait(TimeSpan.FromSeconds(2));
-                }
-                catch
-                {
-                }
+
+                if (authSession.IsAuthenticated && !authSession.KeepSignedIn)
+                    _ = loginService.LogoutAsync();
+
+                loginService.PendingRevocation.Wait(TimeSpan.FromSeconds(5));
+            }
+            catch
+            {
             }
         }
 

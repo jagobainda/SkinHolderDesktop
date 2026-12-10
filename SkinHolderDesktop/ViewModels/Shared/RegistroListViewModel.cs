@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using SkinHolderDesktop.Models;
 using SkinHolderDesktop.Services;
+using SkinHolderDesktop.Views.Dialogs;
 using SkinHolderDesktop.Views.Shared;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -24,25 +25,31 @@ public class RegistroItem
 
 public enum RegistroSortColumn
 {
-    None,
     Fecha,
     Steam,
     CSFloat,
     Buff
 }
 
-public partial class RegistroListViewModel : ObservableObject
+public partial class RegistroListViewModel : ObservableObject, IDisposable
 {
     private readonly IRegistroService _registroService;
     private readonly IMessenger _messenger;
     private readonly Func<RegistroDetailsViewModel> _detailsViewModelFactory;
     private readonly Func<RegistroDetails> _detailsWindowFactory;
+    private readonly CancellationTokenSource _cts = new();
+
+    private static Window? OwnerWindow => Application.Current?.Windows.OfType<RegistroList>().FirstOrDefault(w => w.IsLoaded)
+        ?? Application.Current?.MainWindow;
+
+    private bool _disposed;
 
     [ObservableProperty] public partial ObservableCollection<RegistroItem> Registros { get; set; }
     [ObservableProperty] public partial string Title { get; set; } = "Historial de Registros";
     [ObservableProperty] public partial bool IsLoading { get; set; } = false;
+    [ObservableProperty] public partial string? LoadErrorMessage { get; set; }
 
-    [ObservableProperty] public partial RegistroSortColumn CurrentSortColumn { get; set; } = RegistroSortColumn.None;
+    [ObservableProperty] public partial RegistroSortColumn CurrentSortColumn { get; set; } = RegistroSortColumn.Fecha;
     [ObservableProperty] public partial ListSortDirection CurrentSortDirection { get; set; } = ListSortDirection.Descending;
 
     [ObservableProperty] public partial string FechaSortIndicator { get; set; } = "▼";
@@ -50,7 +57,7 @@ public partial class RegistroListViewModel : ObservableObject
     [ObservableProperty] public partial string CsFloatSortIndicator { get; set; } = "";
     [ObservableProperty] public partial string BuffSortIndicator { get; set; } = "";
 
-    private ICollectionView? _registrosView;
+    private string _sortProperty = nameof(RegistroItem.FechaHora);
     private List<Registro> _fullRegistros = [];
 
     public RegistroListViewModel(IRegistroService registroService, IMessenger messenger, Func<RegistroDetailsViewModel> detailsViewModelFactory, Func<RegistroDetails> detailsWindowFactory)
@@ -63,13 +70,24 @@ public partial class RegistroListViewModel : ObservableObject
         Registros = [];
     }
 
+    [RelayCommand]
     public async Task InitializeAsync()
     {
         IsLoading = true;
+        LoadErrorMessage = null;
 
         try
         {
-            _fullRegistros = await _registroService.GetRegistrosAsync();
+            var registros = await _registroService.GetRegistrosAsync(_cts.Token);
+            if (_disposed) return;
+
+            if (registros is null)
+            {
+                LoadErrorMessage = "No se ha podido cargar el historial.";
+                return;
+            }
+
+            _fullRegistros = registros;
 
             var registroItems = _fullRegistros.Select(r => new RegistroItem
             {
@@ -82,15 +100,14 @@ public partial class RegistroListViewModel : ObservableObject
 
             Registros = new ObservableCollection<RegistroItem>(registroItems);
 
-            _registrosView = CollectionViewSource.GetDefaultView(Registros);
-
-            _registrosView.SortDescriptions.Add(new SortDescription(nameof(RegistroItem.FechaHora), ListSortDirection.Descending));
-            CurrentSortColumn = RegistroSortColumn.Fecha;
-            UpdateSortIndicators();
+            ApplySort();
+        }
+        catch (OperationCanceledException)
+        {
         }
         finally
         {
-            IsLoading = false;
+            if (!_disposed) IsLoading = false;
         }
     }
 
@@ -108,8 +125,6 @@ public partial class RegistroListViewModel : ObservableObject
 
     private void SortByColumn(RegistroSortColumn column, string propertyName)
     {
-        if (_registrosView == null) return;
-
         var newDirection = ListSortDirection.Ascending;
 
         if (CurrentSortColumn == column && CurrentSortDirection == ListSortDirection.Ascending)
@@ -117,9 +132,16 @@ public partial class RegistroListViewModel : ObservableObject
 
         CurrentSortColumn = column;
         CurrentSortDirection = newDirection;
+        _sortProperty = propertyName;
 
-        _registrosView.SortDescriptions.Clear();
-        _registrosView.SortDescriptions.Add(new SortDescription(propertyName, newDirection));
+        ApplySort();
+    }
+
+    private void ApplySort()
+    {
+        var sortDescriptions = CollectionViewSource.GetDefaultView(Registros).SortDescriptions;
+        sortDescriptions.Clear();
+        sortDescriptions.Add(new SortDescription(_sortProperty, CurrentSortDirection));
 
         UpdateSortIndicators();
     }
@@ -151,49 +173,66 @@ public partial class RegistroListViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task VerDetallesAsync(long registroId)
+    private void VerDetalles(long registroId)
     {
-        IsLoading = true;
+        var registro = _fullRegistros.FirstOrDefault(r => r.RegistroId == registroId);
+        if (registro == null) return;
 
-        try
-        {
-            var registro = _fullRegistros.FirstOrDefault(r => r.RegistroId == registroId);
-            if (registro == null) return;
+        var viewModel = _detailsViewModelFactory();
+        _ = viewModel.InitializeAsync(registro, $"Detalles - {registro.FechaHora:dd/MM/yyyy HH:mm}");
 
-            var viewModel = _detailsViewModelFactory();
-            await viewModel.InitializeAsync(registro, $"Detalles - {registro.FechaHora:dd/MM/yyyy HH:mm}");
+        var detailsWindow = _detailsWindowFactory();
+        detailsWindow.DataContext = viewModel;
 
-            var detailsWindow = _detailsWindowFactory();
-            detailsWindow.DataContext = viewModel;
+        if (OwnerWindow is { IsLoaded: true } owner)
+            detailsWindow.Owner = owner;
 
-            var owner = Application.Current?.Windows.OfType<RegistroList>().FirstOrDefault(w => w.IsLoaded)
-                ?? Application.Current?.MainWindow;
-            if (owner?.IsLoaded == true)
-                detailsWindow.Owner = owner;
-
-            detailsWindow.Show();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        detailsWindow.Show();
     }
 
     [RelayCommand]
     private async Task EliminarRegistroAsync(long registroId)
     {
+        var registro = Registros.FirstOrDefault(r => r.RegistroId == registroId);
+        if (registro == null) return;
+
+        var confirm = CustomMessageBox.Show(
+            "Eliminar registro",
+            $"¿Quieres eliminar el registro del {registro.FechaFormatted}? Esta acción no se puede deshacer.",
+            CustomMessageBoxButton.YesNo,
+            CustomMessageBoxIcon.Error,
+            OwnerWindow);
+
+        if (confirm != true || _disposed) return;
+
         IsLoading = true;
 
         try
         {
             if (await _registroService.DeleteRegistroAsync(registroId))
+            {
+                Registros.Remove(registro);
+                _fullRegistros.RemoveAll(r => r.RegistroId == registroId);
                 _messenger.Send(new RefreshLastRegistroMessage());
+            }
 
-            await InitializeAsync();
+            if (!_disposed) await InitializeAsync();
         }
         finally
         {
-            IsLoading = false;
+            if (!_disposed) IsLoading = false;
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+
+        _disposed = true;
+        _cts.Cancel();
+        _cts.Dispose();
+        Registros.Clear();
+        _fullRegistros.Clear();
+        GC.SuppressFinalize(this);
     }
 }

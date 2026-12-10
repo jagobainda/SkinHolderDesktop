@@ -7,19 +7,28 @@ namespace SkinHolderDesktop.Core;
 
 public class AuthHandler(IAuthSession authSession, ILoginService loginService, IWindowService windowService) : DelegatingHandler
 {
+    public static readonly HttpRequestOptionsKey<int> ExpectedUserId = new(nameof(ExpectedUserId));
+
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        var userId = authSession.UserId;
         var tokenUsed = authSession.Token;
+
+        if (request.Options.TryGetValue(ExpectedUserId, out var expectedUserId) && authSession.UserId != expectedUserId)
+            throw new OperationCanceledException();
+
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
         if (!string.IsNullOrEmpty(tokenUsed))
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenUsed);
             if (request.Content is not null)
-                await request.Content.LoadIntoBufferAsync(cancellationToken);
+                await request.Content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var response = await base.SendAsync(request, cancellationToken);
+        var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode != HttpStatusCode.Unauthorized || string.IsNullOrEmpty(tokenUsed))
             return response;
@@ -27,7 +36,7 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
         string? newToken;
         try
         {
-            newToken = await TryRefreshAsync(tokenUsed, cancellationToken).WaitAsync(cancellationToken);
+            newToken = await TryRefreshAsync(tokenUsed, cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
         }
         catch
@@ -36,18 +45,18 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
             throw;
         }
 
-        if (string.IsNullOrEmpty(newToken))
+        if (string.IsNullOrEmpty(newToken) || authSession.UserId != userId)
             return response;
 
         response.Dispose();
 
-        using var retryRequest = await CloneRequestAsync(request, newToken, cancellationToken);
-        var retryResponse = await base.SendAsync(retryRequest, cancellationToken);
+        using var retryRequest = await CloneRequestAsync(request, newToken, cancellationToken).ConfigureAwait(false);
+        var retryResponse = await base.SendAsync(retryRequest, cancellationToken).ConfigureAwait(false);
 
         try
         {
             if (retryResponse.StatusCode == HttpStatusCode.Unauthorized)
-                await ExpireSessionAsync(newToken, cancellationToken);
+                await ExpireSessionAsync(newToken, cancellationToken).ConfigureAwait(false);
         }
         catch
         {
@@ -60,7 +69,7 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
 
     private async Task<string?> TryRefreshAsync(string failedToken, CancellationToken cancellationToken)
     {
-        await _refreshLock.WaitAsync(cancellationToken);
+        await _refreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var currentToken = authSession.Token;
@@ -70,7 +79,7 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
             if (!authSession.IsAuthenticated || string.IsNullOrEmpty(authSession.RefreshToken))
                 return null;
 
-            var outcome = await loginService.RefreshAsync();
+            var outcome = await loginService.RefreshAsync().ConfigureAwait(false);
             if (outcome == RefreshOutcome.Success)
                 return authSession.Token;
 
@@ -87,7 +96,7 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
 
     private async Task ExpireSessionAsync(string failedToken, CancellationToken cancellationToken)
     {
-        await _refreshLock.WaitAsync(cancellationToken);
+        await _refreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (authSession.IsAuthenticated && string.Equals(authSession.Token, failedToken, StringComparison.Ordinal))
@@ -124,7 +133,7 @@ public class AuthHandler(IAuthSession authSession, ILoginService loginService, I
 
         if (original.Content is not null)
         {
-            var bytes = await original.Content.ReadAsByteArrayAsync(cancellationToken);
+            var bytes = await original.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
             var content = new ByteArrayContent(bytes);
             foreach (var header in original.Content.Headers)
                 content.Headers.TryAddWithoutValidation(header.Key, header.Value);

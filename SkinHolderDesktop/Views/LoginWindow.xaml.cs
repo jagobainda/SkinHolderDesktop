@@ -23,14 +23,13 @@ public partial class LoginWindow : Window
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
         Closed += (_, _) => _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
-        Loaded += async (_, _) => await LoadLogoAsync();
+        Loaded += async (_, _) => Logo.Source = await Task.Run(LoadLogoAsync);
     }
 
     private static readonly HttpClient _httpClient = new();
     private const string BgImgUrl = "https://cdn.jagoba.dev/imgs/bg_login.png";
-    private const string IconUrl = "https://cdn.jagoba.dev/imgs/logo.ico";
 
-    private async Task LoadLogoAsync()
+    private static async Task<BitmapImage?> LoadLogoAsync()
     {
         try
         {
@@ -42,23 +41,12 @@ public partial class LoginWindow : Window
             bitmap.StreamSource = stream;
             bitmap.EndInit();
             bitmap.Freeze();
-            Logo.Source = bitmap;
+            return bitmap;
         }
-        catch { }
-
-        try
+        catch
         {
-            var bytes = await _httpClient.GetByteArrayAsync(IconUrl);
-            using var stream = new MemoryStream(bytes);
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.StreamSource = stream;
-            bitmap.EndInit();
-            bitmap.Freeze();
-            TitleBarIcon.Source = bitmap;
+            return null;
         }
-        catch { }
     }
 
     private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)

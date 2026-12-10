@@ -31,12 +31,17 @@ public enum SortColumn
     PrecioBuff
 }
 
-public partial class RegistroDetailsViewModel(IRegistroService registroService) : ObservableObject
+public partial class RegistroDetailsViewModel(IRegistroService registroService) : ObservableObject, IDisposable
 {
+    private readonly CancellationTokenSource _cts = new();
+
+    private bool _disposed;
+
     [ObservableProperty] public partial Registro Registro { get; set; } = new();
     [ObservableProperty] public partial ObservableCollection<ItemDetalle> ItemsDetalle { get; set; } = [];
     [ObservableProperty] public partial string Title { get; set; } = "Detalles";
     [ObservableProperty] public partial string FechaRegistro { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool IsLoading { get; set; } = false;
 
     [ObservableProperty] public partial SortColumn CurrentSortColumn { get; set; } = SortColumn.None;
     [ObservableProperty] public partial ListSortDirection CurrentSortDirection { get; set; } = ListSortDirection.Ascending;
@@ -54,20 +59,32 @@ public partial class RegistroDetailsViewModel(IRegistroService registroService) 
         Registro = registro;
         Title = title;
         FechaRegistro = registro.FechaHora.ToString("dd/MM/yyyy HH:mm");
+        IsLoading = true;
 
-        var precios = await registroService.GetRegistroPreciosAsync(registro.RegistroId);
-
-        ItemsDetalle = new ObservableCollection<ItemDetalle>(precios.Select(precio => new ItemDetalle
+        try
         {
-            ItemName = precio.MarketHashName,
-            Cantidad = precio.Cantidad,
-            PrecioMedioCompra = precio.PrecioMedioCompra,
-            PrecioSteam = precio.PrecioSteam,
-            PrecioCSFloat = precio.PrecioCsFloat,
-            PrecioBuff = precio.PrecioBuff
-        }));
+            var precios = await registroService.GetRegistroPreciosAsync(registro.RegistroId, _cts.Token);
+            if (_disposed) return;
 
-        _itemsView = CollectionViewSource.GetDefaultView(ItemsDetalle);
+            ItemsDetalle = new ObservableCollection<ItemDetalle>(precios.Select(precio => new ItemDetalle
+            {
+                ItemName = precio.MarketHashName,
+                Cantidad = precio.Cantidad,
+                PrecioMedioCompra = precio.PrecioMedioCompra,
+                PrecioSteam = precio.PrecioSteam,
+                PrecioCSFloat = precio.PrecioCsFloat,
+                PrecioBuff = precio.PrecioBuff
+            }));
+
+            _itemsView = CollectionViewSource.GetDefaultView(ItemsDetalle);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (!_disposed) IsLoading = false;
+        }
     }
 
     [RelayCommand]
@@ -131,5 +148,16 @@ public partial class RegistroDetailsViewModel(IRegistroService registroService) 
                 BuffSortIndicator = indicator;
                 break;
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+
+        _disposed = true;
+        _cts.Cancel();
+        _cts.Dispose();
+        ItemsDetalle.Clear();
+        GC.SuppressFinalize(this);
     }
 }

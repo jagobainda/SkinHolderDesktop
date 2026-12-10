@@ -17,7 +17,7 @@
         Background="{StaticResource WindowBackgroundBrush}"
         BorderBrush="{DynamicResource PrimaryBrush}"
         BorderThickness="1"
-        Icon="https://cdn.jagoba.dev/imgs/logo.ico">
+        Icon="/SkinHolderDesktop;component/logo.ico">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -27,7 +27,7 @@
 
         <Grid Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Background="Transparent">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14 0 0 0">
-                <Image x:Name="TitleBarIcon" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Image Source="/SkinHolderDesktop;component/logo.ico" Width="20" Height="20" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Text="SkinHolder" Style="{StaticResource TitleBarTextStyle}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Stretch">
@@ -43,206 +43,139 @@
         <Grid Grid.Row="1" Margin="24 16 24 24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0"
-                    Style="{StaticResource RoundedPanelStyle}"
-                    Margin="0 0 0 16"
-                    Padding="20 14">
-                <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding Title}"
-                               Style="{StaticResource PageTitleTextStyle}"
-                               Margin="0"
-                               HorizontalAlignment="Center"/>
-                    <Border Background="{StaticResource PrimaryBrush}"
-                            Height="2"
-                            CornerRadius="1"
-                            Margin="30 6 30 0"
-                            Opacity="0.5"/>
-                </StackPanel>
-            </Border>
+            <TextBlock Grid.Row="0" Text="HISTORIAL DE REGISTROS" Style="{StaticResource PageTitleTextStyle}" />
 
-            <Border Grid.Row="1"
+            <local:LoadErrorNotice Grid.Row="1" Margin="0 0 0 16" Message="{Binding LoadErrorMessage}" RetryCommand="{Binding InitializeCommand}" IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}" />
+
+            <Border Grid.Row="2"
                     Style="{StaticResource RoundedPanelStyle}"
+                    Padding="20"
                     IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBoolConverter}}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Style="{StaticResource TableHeaderBorderStyle}">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0 0 0 14">
+                        <iconPacks:PackIconLucide Kind="History" Width="16" Height="16" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="REGISTROS" Style="{StaticResource SectionHeaderTextStyle}" />
+                    </StackPanel>
+
+                    <Border Grid.Row="1" Style="{StaticResource TableHeaderBorderStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="80"/>
                             </Grid.ColumnDefinitions>
 
-                            <Button Grid.Column="0"
-                                    Style="{StaticResource SortHeaderButtonStyle}"
-                                    Command="{Binding SortByFechaCommand}"
-                                    HorizontalAlignment="Left">
+                            <Button Grid.Column="0" Style="{StaticResource SortHeaderButtonStyle}" Command="{Binding SortByFechaCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="FECHA" Margin="15 0 5 0"/>
-                                    <TextBlock Text="{Binding FechaSortIndicator}"
-                                               Foreground="{StaticResource PrimaryBrush}"/>
+                                    <TextBlock Text="FECHA" />
+                                    <TextBlock Text="{Binding FechaSortIndicator}" Foreground="{StaticResource PrimaryBrush}" Margin="5 0 0 0" />
                                 </StackPanel>
                             </Button>
 
-                            <Button Grid.Column="1"
-                                    Style="{StaticResource SortHeaderButtonStyle}"
-                                    Command="{Binding SortBySteamCommand}">
+                            <Button Grid.Column="1" Style="{StaticResource SortHeaderButtonStyle}" Command="{Binding SortBySteamCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="STEAM"
-                                               Foreground="{StaticResource SteamBrush}"
-                                               Margin="0 0 5 0"/>
-                                    <TextBlock Text="{Binding SteamSortIndicator}"
-                                               Foreground="{StaticResource PrimaryBrush}"/>
+                                    <Ellipse Style="{StaticResource MarketDotStyle}" Fill="{StaticResource SteamBrush}" />
+                                    <TextBlock Text="STEAM" />
+                                    <TextBlock Text="{Binding SteamSortIndicator}" Foreground="{StaticResource PrimaryBrush}" Margin="5 0 0 0" />
                                 </StackPanel>
                             </Button>
 
-                            <Button Grid.Column="2"
-                                    Style="{StaticResource SortHeaderButtonStyle}"
-                                    Command="{Binding SortByCSFloatCommand}">
+                            <Button Grid.Column="2" Style="{StaticResource SortHeaderButtonStyle}" Command="{Binding SortByCSFloatCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="CSFLOAT"
-                                               Foreground="{StaticResource CSFloatBrushSecondary}"
-                                               Margin="0 0 5 0"/>
-                                    <TextBlock Text="{Binding CsFloatSortIndicator}"
-                                               Foreground="{StaticResource PrimaryBrush}"/>
+                                    <Ellipse Style="{StaticResource MarketDotStyle}" Fill="{StaticResource CSFloatBrushSecondary}" />
+                                    <TextBlock Text="CSFLOAT" />
+                                    <TextBlock Text="{Binding CsFloatSortIndicator}" Foreground="{StaticResource PrimaryBrush}" Margin="5 0 0 0" />
                                 </StackPanel>
                             </Button>
 
-                            <Button Grid.Column="3"
-                                    Style="{StaticResource SortHeaderButtonStyle}"
-                                    Command="{Binding SortByBuffCommand}">
+                            <Button Grid.Column="3" Style="{StaticResource SortHeaderButtonStyle}" Command="{Binding SortByBuffCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="BUFF"
-                                               Foreground="{StaticResource BuffBrush}"
-                                               Margin="0 0 5 0"/>
-                                    <TextBlock Text="{Binding BuffSortIndicator}"
-                                               Foreground="{StaticResource PrimaryBrush}"/>
+                                    <Ellipse Style="{StaticResource MarketDotStyle}" Fill="{StaticResource BuffBrush}" />
+                                    <TextBlock Text="BUFF" />
+                                    <TextBlock Text="{Binding BuffSortIndicator}" Foreground="{StaticResource PrimaryBrush}" Margin="5 0 0 0" />
                                 </StackPanel>
                             </Button>
 
-                            <TextBlock Grid.Column="4"
-                                       Text="ACCIONES"
-                                       Style="{StaticResource TableHeaderTextStyle}"
-                                       HorizontalAlignment="Right"
-                                       Margin="0 0 15 0"/>
+                            <TextBlock Grid.Column="4" Text="ACCIONES" Style="{StaticResource TableHeaderTextStyle}" />
                         </Grid>
                     </Border>
 
-                    <ScrollViewer Grid.Row="1"
-                                  VerticalScrollBarVisibility="Visible"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  Padding="20 5 20 20">
-                        <ItemsControl ItemsSource="{Binding Registros}" Style="{StaticResource HiddenWhileLoadingStyle}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource TableRowBorderStyle}" Padding="0 13">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="{Binding FechaFormatted}"
-                                                       Foreground="{StaticResource ForegroundBrush}"
-                                                       FontSize="14"
-                                                       FontWeight="Bold"
-                                                       VerticalAlignment="Center"
-                                                       Margin="10 0 0 0"/>
-
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding TotalSteam, Converter={StaticResource PriceConverter}}"
-                                                       Foreground="{StaticResource SteamBrush}"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="{Binding TotalCsFloat, Converter={StaticResource PriceConverter}}"
-                                                       Foreground="{StaticResource CSFloatBrushSecondary}"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <TextBlock Grid.Column="3"
-                                                       Text="{Binding TotalBuff, Converter={StaticResource PriceConverter}}"
-                                                       Foreground="{StaticResource BuffBrush}"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="4"
-                                                        Orientation="Horizontal"
-                                                        HorizontalAlignment="Right"
-                                                        VerticalAlignment="Center"
-                                                        Margin="0 0 5 0">
-                                                <Button Style="{StaticResource IconButtonStyle}"
-                                                        Width="60"
-                                                        Height="40"
-                                                        Margin="5 0"
-                                                        Command="{Binding DataContext.VerDetallesCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding RegistroId}"
-                                                        ToolTip="Ver detalles">
-                                                    <iconPacks:PackIconLucide Kind="Eye" Width="20" Height="20" />
-                                                </Button>
-
-                                                <Button Style="{StaticResource IconButtonStyle}"
-                                                        Width="60"
-                                                        Height="40"
-                                                        Margin="5 0"
-                                                        Foreground="{StaticResource DangerBrush}"
-                                                        Command="{Binding DataContext.EliminarRegistroCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding RegistroId}"
-                                                        ToolTip="Eliminar registro">
-                                                    <iconPacks:PackIconLucide Kind="Trash2" Width="20" Height="20" />
-                                                </Button>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-
-                    <ItemsControl Grid.Row="1"
-                                  Style="{StaticResource SkeletonListStyle}"
-                                  Padding="20 5 20 20"
-                                  Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ItemsControl Grid.Row="2" ItemsSource="{Binding Registros}" Style="{StaticResource VirtualizedItemsStyle}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Margin="0 1" Padding="0 13" BorderThickness="3 0 0 0">
+                                <Border Style="{StaticResource TableRowBorderStyle}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="80"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <Border Grid.Column="0" Style="{StaticResource SkeletonBlockStyle}" Width="120" Height="14" HorizontalAlignment="Left" Margin="10 0 0 0" />
-                                        <Border Grid.Column="1" Style="{StaticResource SkeletonBlockStyle}" Width="70" Height="14" />
-                                        <Border Grid.Column="2" Style="{StaticResource SkeletonBlockStyle}" Width="70" Height="14" />
-                                        <Border Grid.Column="3" Style="{StaticResource SkeletonBlockStyle}" Width="70" Height="14" />
+                                        <TextBlock Grid.Column="0" Text="{Binding FechaFormatted}" Style="{StaticResource ValueTextStyle}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalSteam, Converter={StaticResource PriceConverter}}" Style="{StaticResource ValueTextStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding TotalCsFloat, Converter={StaticResource PriceConverter}}" Style="{StaticResource ValueTextStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding TotalBuff, Converter={StaticResource PriceConverter}}" Style="{StaticResource ValueTextStyle}" VerticalAlignment="Center" />
 
-                                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 0 5 0">
-                                            <Border Style="{StaticResource SkeletonBlockStyle}" Width="60" Height="40" Margin="5 0" />
-                                            <Border Style="{StaticResource SkeletonBlockStyle}" Width="60" Height="40" Margin="5 0" />
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                            <Button Style="{StaticResource IconButtonStyle}"
+                                                    Command="{Binding DataContext.VerDetallesCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding RegistroId}"
+                                                    ToolTip="Ver detalles">
+                                                <iconPacks:PackIconLucide Kind="Eye" Width="18" Height="18" />
+                                            </Button>
+
+                                            <Button Style="{StaticResource IconButtonStyle}"
+                                                    Margin="8 0 0 0"
+                                                    Foreground="{StaticResource DangerBrush}"
+                                                    Command="{Binding DataContext.EliminarRegistroCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding RegistroId}"
+                                                    ToolTip="Eliminar registro">
+                                                <iconPacks:PackIconLucide Kind="Trash2" Width="18" Height="18" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl Grid.Row="2"
+                                  Style="{StaticResource SkeletonListStyle}"
+                                  Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TableRowBorderStyle}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="80"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0" Style="{StaticResource SkeletonBlockStyle}" Width="110" Height="12" HorizontalAlignment="Left" />
+                                        <Border Grid.Column="1" Style="{StaticResource SkeletonBlockStyle}" Width="70" Height="12" HorizontalAlignment="Left" />
+                                        <Border Grid.Column="2" Style="{StaticResource SkeletonBlockStyle}" Width="70" Height="12" HorizontalAlignment="Left" />
+                                        <Border Grid.Column="3" Style="{StaticResource SkeletonBlockStyle}" Width="70" Height="12" HorizontalAlignment="Left" />
+
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                            <Border Style="{StaticResource SkeletonBlockStyle}" Width="36" Height="36" />
+                                            <Border Style="{StaticResource SkeletonBlockStyle}" Width="36" Height="36" Margin="8 0 0 0" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
