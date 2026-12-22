@@ -1,57 +1,46 @@
-<p align="center">
-  <a href="https://cdn.jagoba.dev/downloads/skinholder-desktop-latest/SkinHolderDesktop-win-Setup.exe">
-    <img src="https://img.shields.io/badge/Download%20Installer-SkinHolder%20Desktop-blue?style=for-the-badge" alt="Download SkinHolder Desktop" />
-  </a>
-</p>
+<div align="center">
 
 # SkinHolder Desktop
 
-## 🚀 Main Features
+**Your Counter-Strike skins and their price records on Windows.**
 
--   **Advanced visualization:** Modern interface with support for WPF and Metro IconPacks.
--   **Automatic updates:** Integrated with Velopack to keep the app always up to date.
--   **Sync & backup:** Keep your data safe and synchronized.
--   **Optimized performance:** Built on .NET 11 and modern technologies.
+[![Release](https://img.shields.io/github/v/release/jagobainda/SkinHolderDesktop?color=a78bfa)](https://github.com/jagobainda/SkinHolderDesktop/releases/latest)
+![Windows x64](https://img.shields.io/badge/windows-x64-60a5fa)
+![.NET 11](https://img.shields.io/badge/.NET-11-f97316)
+[![License](https://img.shields.io/github/license/jagobainda/SkinHolderDesktop?color=a78bfa)](LICENSE.txt)
 
----
+<img src="docs/screenshot.png" alt="SkinHolder Desktop records view with the totals on Steam, CSFloat and Buff after pricing 28 items" width="900">
 
-## 📦 Installation
+</div>
 
-1. Download the installer from the button above or [here](https://cdn.jagoba.dev/downloads/skinholder-desktop-latest/SkinHolderDesktop-win-Setup.exe).
-2. Run the downloaded file and follow the instructions.
-3. Done! Enjoy SkinHolder Desktop.
+## What it does
 
----
+SkinHolder Desktop is the Windows client of SkinHolder. It keeps your items and
+prices them on Steam, CSFloat and Buff.
 
-## 🖥️ Requirements
+- **Records**: price all your items, save the record to your account, browse
+  past records and export them to JSON.
+- **Items**: search, add and edit your items with their quantity and average
+  purchase price.
+- **Account**: change your password, review your active sessions and sign them
+  out.
 
--   Windows 10/11
+The interface is in Spanish. You need a SkinHolder account, and registration is
+private for now: the sign-in window explains how to request one.
 
----
+## Install
 
-## 🛠️ Technologies Used
+Download and run the
+[installer](https://cdn.jagoba.dev/downloads/skinholder-desktop-latest/SkinHolderDesktop-win-Setup.exe).
+It includes the .NET runtime, and the application checks for updates when it
+starts.
 
--   [.NET 11.0](https://dotnet.microsoft.com/)
--   [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/)
--   [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)
--   [MahApps.Metro.IconPacks](https://github.com/MahApps/MahApps.Metro.IconPacks)
--   [Velopack](https://velopack.io/)
+## Build
 
----
+On Windows, with the .NET 11 SDK:
 
-## 📄 License
+```powershell
+dotnet build SkinHolderDesktop.sln --configuration Release
+```
 
-This project is licensed under the MIT License. See the `LICENSE.txt` file for more details.
-
----
-
-## ✉️ Contact & Support
-
--   Website: [jagoba.dev](https://jagoba.dev)
--   Email: contacto@jagoba.dev
-
----
-
-## 📜 Credits
-
-Developed by [Jagoba Inda](https://jagoba.dev).
+See [build and validation](.agents/build-and-validation.md) for the full checks.
